@@ -21,6 +21,25 @@ document.addEventListener('mousemove', (e) => {
   window.MOUSE_POSITION = { x: e.clientX, y: e.clientY };
 });
 
+// 用户偏好：减少动画
+const reduceMotion =
+  typeof window !== 'undefined' &&
+  typeof matchMedia === 'function' &&
+  matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// 页面可见性：隐藏时停止 rAF 循环，减少不必要的 CPU/GPU 占用
+let pageHidden = typeof document !== 'undefined' && document.hidden;
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    pageHidden = document.hidden;
+    if (!pageHidden) {
+      // 重新回到前台时，若已进入 DONE 状态也不必恢复入场循环，
+      // 但仍需要保留代码雨等背景动画
+      if (!reduceMotion) animate();
+    }
+  });
+}
+
 // Canvas 波纹粒子系统
 const canvas = document.getElementById('ripple-canvas') as HTMLCanvasElement;
 const ctx = canvas.getContext('2d')!;
@@ -566,6 +585,7 @@ function initParticles() {
 }
 
 function animate() {
+  if (pageHidden) return;
   ctx.clearRect(0, 0, width, height);
 
   const now = performance.now();
@@ -665,7 +685,17 @@ function animate() {
 
 // 初始化
 resize();
-animate();
+if (reduceMotion) {
+  // 减少动画偏好：跳过循环，直接展示标题，避免不必要的粒子开销
+  animPhase = PHASE_DONE;
+  window.dispatchEvent(new CustomEvent('hero-text-reveal'));
+  // 清除画布，让页面呈现为纯静态
+  if (canvas && ctx) {
+    ctx.clearRect(0, 0, width, height);
+  }
+} else {
+  animate();
+}
 window.addEventListener('resize', resize);
 </script>
 

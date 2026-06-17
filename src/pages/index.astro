@@ -660,7 +660,12 @@ const projectsData = projects.map(p => ({
   const cursorGlow = document.getElementById('cursor-glow');
   let cursorX = 0, cursorY = 0;
   let currentX = 0, currentY = 0;
-  
+  let cursorPaused = document.hidden;
+  document.addEventListener('visibilitychange', () => {
+    cursorPaused = document.hidden;
+    if (!cursorPaused) animateCursor();
+  });
+
   document.addEventListener('mousemove', (e) => {
     cursorX = e.clientX;
     cursorY = e.clientY;
@@ -672,6 +677,7 @@ const projectsData = projects.map(p => ({
   });
   
   function animateCursor() {
+    if (cursorPaused) return;
     // 平滑跟随
     currentX += (cursorX - currentX) * 0.1;
     currentY += (cursorY - currentY) * 0.1;

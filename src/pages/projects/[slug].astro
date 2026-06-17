@@ -9,12 +9,23 @@ export function getStaticPaths() {
 const { project } = Astro.props;
 const base = import.meta.env.BASE_URL;
 
-// Find which tech categories this project's stack covers
-const relevantSkills = Object.entries(techSkills).filter(([_, data]) =>
-  data.items.some((item) =>
-    project.techStack.some((t) => item.toLowerCase().includes(t.toLowerCase()) || t.toLowerCase().includes(item.toLowerCase()))
-  )
-);
+// Find which tech categories this project's stack covers AND
+// keep only the individual items that actually match, to avoid
+// overstating which skills a project uses.
+function isRelevantItem(item: string, stack: string[]): boolean {
+  const norm = (s: string) => s.trim().toLowerCase();
+  return stack.some((t) => {
+    const a = norm(item);
+    const b = norm(t);
+    return a !== '' && b !== '' && (a === b || a.includes(b) || b.includes(a));
+  });
+}
+const relevantSkills = Object.entries(techSkills)
+  .map(([category, data]) => ({
+    category,
+    items: data.items.filter((item) => isRelevantItem(item, project.techStack)),
+  }))
+  .filter((entry) => entry.items.length > 0);
 ---
 
 <Layout title={`${project.name} | Portfolio`} description={project.description} currentPage="projects">
@@ -145,11 +156,11 @@ const relevantSkills = Object.entries(techSkills).filter(([_, data]) =>
           <div class="rounded-xl border border-border bg-surface p-6">
             <h3 class="text-sm font-semibold text-accent mb-4 uppercase tracking-wider">涉及技能方向</h3>
             <div class="space-y-3">
-              {relevantSkills.map(([category, data]) => (
+              {relevantSkills.map((entry) => (
                 <div>
-                  <p class="text-sm font-medium mb-1.5">{category}</p>
+                  <p class="text-sm font-medium mb-1.5">{entry.category}</p>
                   <div class="flex flex-wrap gap-1.5">
-                    {data.items.map((item) => (
+                    {entry.items.map((item) => (
                       <span class="text-xs px-2 py-0.5 rounded-full bg-surface-hover text-text-muted border border-border">
                         {item}
                       </span>

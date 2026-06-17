@@ -39,6 +39,7 @@ class Neko {
   lastMouseX: number;
   lastMouseY: number;
   wasDragged: boolean;
+  isPaused: boolean;
 
   constructor(nekoImageUrl: string, initialPosX?: number, initialPosY?: number) {
     this.nekoImageUrl = nekoImageUrl;
@@ -61,6 +62,7 @@ class Neko {
     this.wasDragged = false;
     this.lastMouseX = 0;
     this.lastMouseY = 0;
+    this.isPaused = false;
 
     this.spriteSets = {
       idle: [[0, 0]],
@@ -87,6 +89,7 @@ class Neko {
   async init() {
     await this.createNekoElement();
     this.addEventListeners();
+    this.addVisibilityListeners();
     this.animationLoop();
   }
 
@@ -209,13 +212,19 @@ class Neko {
     });
   }
 
+  addVisibilityListeners() {
+    document.addEventListener('visibilitychange', () => {
+      this.isPaused = document.hidden;
+    });
+  }
+
   animationLoop() {
     const loop = (timestamp: number) => {
       if (this.lastFrameTimestamp === null) {
         this.lastFrameTimestamp = timestamp;
       }
       const delta = timestamp - this.lastFrameTimestamp;
-      if (delta > FRAME_RATE) {
+      if (!this.isPaused && delta > FRAME_RATE) {
         this.lastFrameTimestamp = timestamp;
         this.updateState();
         this.render();
