@@ -8,6 +8,7 @@ export const navItems = [
   { name: "作品集", href: "#projects" },
   { name: "时间线", href: "#timeline" },
   { name: "文章", href: "#articles" },
+  { name: "生活", href: "/life" },
   { name: "关于", href: "#about" },
 ];
 
@@ -324,6 +325,15 @@ export const techSkills = {
 // ============================================
 
 export const articles = [
+  {
+    label: "每日热榜",
+    title: "GitHub 今日热点增速排名 Top 10 (2026-06-05)",
+    platform: "微信公众号",
+    url: "/wechat/github-top-10-2026-06-05.html",
+    date: "2026.06",
+    description: "GitHub 今日热点增速排名 Top 10 (2026-06-05)",
+    tags: ["GitHub", "开源", "AI", "趋势"],
+  },
   {
     label: "写给沸点同学的",
     title: "AI 时代，你的学习路线该变了",

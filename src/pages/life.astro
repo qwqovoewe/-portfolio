@@ -1,0 +1,697 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { profile } from '../data/content';
+import { lifeRecords } from '../data/lifeRecords';
+
+const base = import.meta.env.BASE_URL;
+const assetBase = base.endsWith('/') ? base : `${base}/`;
+
+// Life in Weeks 起点：从 2004.11.21 开始，每个格子代表之后的一周。
+const birthDate = new Date('2004-11-21T00:00:00');
+const lifeExpectancyYears = 90;
+const weeksPerYear = 52;
+const totalWeeks = lifeExpectancyYears * weeksPerYear;
+const today = new Date();
+const msPerWeek = 1000 * 60 * 60 * 24 * 7;
+const currentWeekIndex = Math.max(0, Math.min(totalWeeks - 1, Math.floor((today.getTime() - birthDate.getTime()) / msPerWeek)));
+const livedWeeks = currentWeekIndex + 1;
+const remainingWeeks = totalWeeks - livedWeeks;
+const livedPercent = Math.min(100, Math.round((livedWeeks / totalWeeks) * 1000) / 10);
+const currentAge = Math.floor((today.getTime() - birthDate.getTime()) / (1000 * 60 * 60 * 24 * 365.2425));
+
+const getWeekIndex = (date: Date) => Math.max(0, Math.min(totalWeeks - 1, Math.floor((date.getTime() - birthDate.getTime()) / msPerWeek)));
+const parseRecordDate = (date: string) => new Date(`${date}T00:00:00`);
+const formatRecordDate = (date: string) => date.replace(/-/g, '.');
+const formatDate = (date: Date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}.${month}.${day}`;
+};
+const toAssetUrl = (src?: string) => src ? `${assetBase}${src.replace(/^\//, '')}` : '';
+const mediaPlaceholder = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
+
+const records = lifeRecords
+  .map((record) => ({
+    ...record,
+    week: getWeekIndex(parseRecordDate(record.date)),
+    displayDate: formatRecordDate(record.date),
+  }))
+  .sort((a, b) => parseRecordDate(b.date).getTime() - parseRecordDate(a.date).getTime());
+
+const recordsByWeek = new Map<number, typeof records>();
+for (const record of records) {
+  const current = recordsByWeek.get(record.week) || [];
+  current.push(record);
+  recordsByWeek.set(record.week, current);
+}
+
+const weekCells = Array.from({ length: totalWeeks }, (_, index) => {
+  const weekRecords = recordsByWeek.get(index) || [];
+  const year = Math.floor(index / weeksPerYear);
+  const weekOfYear = (index % weeksPerYear) + 1;
+  const status = index < currentWeekIndex ? 'lived' : index === currentWeekIndex ? 'current' : 'future';
+  const weekStart = new Date(birthDate.getTime() + index * msPerWeek);
+  const weekEnd = new Date(weekStart.getTime() + msPerWeek - 24 * 60 * 60 * 1000);
+  const dateLabel = `${formatDate(weekStart)} - ${formatDate(weekEnd)}`;
+  const firstRecord = weekRecords[0];
+  const targetRecord = weekRecords.find((record) => record.type === 'career') || firstRecord;
+
+  return {
+    index,
+    year,
+    weekOfYear,
+    status,
+    records: weekRecords,
+    types: [...new Set(weekRecords.map((record) => record.type))],
+    dateLabel,
+    targetId: targetRecord?.id,
+    title: weekRecords.length > 0
+      ? `${dateLabel} · ${weekRecords.map((record) => `${record.displayDate} · ${record.title}`).join(' / ')}`
+      : `${dateLabel} · 第 ${year + 1} 年 · 第 ${weekOfYear} 周`,
+  };
+});
+
+const lifeStats = [
+  { label: '已走过', value: `${livedWeeks.toLocaleString()} 周`, hint: `约 ${currentAge} 岁` },
+  { label: '还剩下', value: `${remainingWeeks.toLocaleString()} 周`, hint: `按 ${lifeExpectancyYears} 年估算` },
+  { label: '生命进度', value: `${livedPercent}%`, hint: '每一格都是一周' },
+];
+
+const allTags = [...new Set(records.flatMap((record) => record.tags))];
+const careerCount = records.filter((record) => record.type === 'career').length;
+const lifeCount = records.filter((record) => record.type === 'life').length;
+const withImageCount = records.filter((record) => record.images.length > 0).length;
+---
+
+<Layout
+  title="生活 | Life in Weeks"
+  currentPage="life"
+  description={`${profile.name} 的 Life in Weeks 生活记录，用一格一周的方式记录成长、学习、实习与日常。`}
+>
+  <section class="relative overflow-hidden px-6 py-20">
+    <div class="absolute inset-0 pointer-events-none">
+      <div class="absolute -top-24 right-1/4 w-80 h-80 rounded-full bg-accent/10 blur-3xl"></div>
+      <div class="absolute top-1/3 -left-24 w-96 h-96 rounded-full bg-blue-500/5 blur-3xl"></div>
+    </div>
+
+    <div class="mx-auto max-w-5xl relative z-10">
+      <div class="mb-10">
+        <a href={`${base}/#timeline`} class="inline-flex items-center gap-2 text-sm text-text-muted hover:text-accent transition-colors mb-8">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
+          </svg>
+          回到成长时间线
+        </a>
+
+        <div class="flex flex-wrap items-center gap-2 mb-5">
+          <span class="text-xs px-2.5 py-1 rounded-full bg-accent/10 text-accent border border-accent/20">生活区</span>
+          <span class="text-xs px-2.5 py-1 rounded-full bg-surface-hover text-text-muted border border-border">Life in Weeks</span>
+          <span class="text-xs px-2.5 py-1 rounded-full bg-surface-hover text-text-muted border border-border">CLI 数据驱动</span>
+        </div>
+
+        <h1 class="text-4xl md:text-6xl font-bold tracking-tight mb-4">
+          把生活折成<span class="text-accent">一周一格</span>
+        </h1>
+        <p class="max-w-2xl text-text-muted leading-relaxed">
+          默认是就业视角，只展示求职、项目、实习相关记录；切到生活视角后，会把就业和生活两条线一起展开。每条记录都可以带标签、描述和图片，图片通过 CLI 写入并优化后展示。
+        </p>
+        <div class="flex flex-wrap gap-3 mt-8">
+          <button data-view-mode="career" class="view-mode-btn active px-5 py-2.5 rounded-lg bg-accent text-white text-sm font-medium hover:bg-accent-hover transition-colors">
+            就业视角
+          </button>
+          <button data-view-mode="life" class="view-mode-btn px-5 py-2.5 rounded-lg border border-border text-text-muted text-sm font-medium hover:text-text hover:border-accent/50 hover:bg-surface-hover transition-colors">
+            生活视角
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+        {lifeStats.map((stat) => (
+          <div class="rounded-xl border border-border bg-surface p-5 hover:border-accent/30 transition-colors">
+            <p class="text-sm text-text-muted mb-2">{stat.label}</p>
+            <p class="text-2xl font-semibold text-text">{stat.value}</p>
+            <p class="text-xs text-text-muted mt-2">{stat.hint}</p>
+          </div>
+        ))}
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+        <div class="rounded-xl border border-border bg-surface/70 p-5">
+          <p class="text-sm text-text-muted mb-2">就业记录</p>
+          <p class="text-2xl font-semibold text-text">{careerCount} 条</p>
+          <p class="text-xs text-text-muted mt-2">默认展示这部分</p>
+        </div>
+        <div class="rounded-xl border border-border bg-surface/70 p-5">
+          <p class="text-sm text-text-muted mb-2">生活记录</p>
+          <p class="text-2xl font-semibold text-text">{lifeCount} 条</p>
+          <p class="text-xs text-text-muted mt-2">生活视角中展示</p>
+        </div>
+        <div class="rounded-xl border border-border bg-surface/70 p-5">
+          <p class="text-sm text-text-muted mb-2">图片周记</p>
+          <p class="text-2xl font-semibold text-text">{withImageCount} 组</p>
+          <p class="text-xs text-text-muted mt-2">可折叠翻看</p>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-border bg-surface/80 backdrop-blur p-4 md:p-6 mb-10">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 class="text-2xl font-semibold mb-1">Life in Weeks</h2>
+            <p class="text-sm text-text-muted">每个小格代表一周，带记录的格子会按就业/生活类型上色，跟随当前视角过滤。</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <span class="text-xs px-3 py-1.5 rounded-full border border-accent/30 bg-accent/10 text-accent">周视图</span>
+            <button data-jump-section="records" class="text-xs px-3 py-1.5 rounded-full border border-border bg-bg/40 text-text-muted hover:text-text hover:border-accent/40 transition-colors">生活片段</button>
+            <button data-jump-section="cli" class="text-xs px-3 py-1.5 rounded-full border border-border bg-bg/40 text-text-muted hover:text-text hover:border-accent/40 transition-colors">CLI 写入</button>
+          </div>
+        </div>
+
+        <div class="life-grid" aria-label="Life in Weeks 网格">
+          {weekCells.map((week) => (
+            <button
+              type="button"
+              class={`life-week ${week.status} ${week.records.length ? 'has-memory' : ''} ${week.types.includes('career') ? 'has-career' : ''} ${week.types.includes('life') ? 'has-life' : ''}`}
+              data-type={week.types.join(',')}
+              data-week={week.index}
+              data-target={week.targetId || ''}
+              data-date-label={week.dateLabel}
+              title={week.title}
+              aria-label={week.title}
+            ></button>
+          ))}
+        </div>
+
+        <div class="flex flex-wrap items-center gap-4 mt-6 text-xs text-text-muted">
+          <span class="inline-flex items-center gap-2"><i class="legend lived"></i>已走过</span>
+          <span class="inline-flex items-center gap-2"><i class="legend current"></i>这一周</span>
+          <span class="inline-flex items-center gap-2"><i class="legend future"></i>未来</span>
+          <span class="inline-flex items-center gap-2"><i class="legend career"></i>就业记录</span>
+          <span class="inline-flex items-center gap-2"><i class="legend life"></i>生活记录</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-6">
+        <div id="records" class="rounded-2xl border border-border bg-surface p-6">
+          <div class="flex items-center justify-between gap-4 mb-6">
+            <div>
+              <h2 class="text-2xl font-semibold mb-1">生活片段</h2>
+              <p id="mode-hint" class="text-sm text-text-muted">当前是就业视角，只展示 career 记录；点击生活视角后可查看全部。</p>
+            </div>
+            <span id="record-count" class="text-xs px-2.5 py-1 rounded-full bg-accent/10 text-accent border border-accent/20">{careerCount} 条记录</span>
+          </div>
+
+          <div class="flex flex-wrap gap-2 mb-6">
+            <button data-tag="all" class="tag-filter active text-xs px-3 py-1.5 rounded-full border border-accent/30 bg-accent/10 text-accent transition-colors">全部标签</button>
+            {allTags.map((tag) => (
+              <button data-tag={tag} class="tag-filter text-xs px-3 py-1.5 rounded-full border border-border bg-bg/40 text-text-muted hover:text-text hover:border-accent/40 transition-colors">
+                #{tag}
+              </button>
+            ))}
+          </div>
+
+          <div id="record-list" class="space-y-5">
+            {records.map((record) => (
+              <article
+                id={`record-${record.id}`}
+                class="record-card group rounded-xl border border-border bg-bg/35 hover:border-accent/30 transition-colors overflow-hidden"
+                data-type={record.type}
+                data-tags={record.tags.join(',')}
+                data-week={record.week}
+              >
+                <div class="flex gap-4 p-5">
+                  <div class={`flex-shrink-0 w-10 h-10 rounded-lg border flex items-center justify-center ${record.type === 'career' ? 'bg-accent/10 border-accent/20 text-accent' : 'bg-emerald-400/10 border-emerald-400/20 text-emerald-300'}`}>
+                    {record.type === 'career' ? (
+                      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20.25 14.15v4.25A2.85 2.85 0 0 1 17.4 21H6.6a2.85 2.85 0 0 1-2.85-2.85v-4.25m16.5 0A14.94 14.94 0 0 1 12 16.5a14.94 14.94 0 0 1-8.25-2.35m16.5 0V9.6A2.85 2.85 0 0 0 17.4 6.75h-2.15m-11.5 7.4V9.6A2.85 2.85 0 0 1 6.6 6.75h2.15m0 0V5.4A2.4 2.4 0 0 1 11.15 3h1.7a2.4 2.4 0 0 1 2.4 2.4v1.35m-6.5 0h6.5" />
+                      </svg>
+                    ) : (
+                      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z" />
+                      </svg>
+                    )}
+                  </div>
+
+                  <div class="flex-1 min-w-0">
+                    <div class="flex flex-wrap items-center gap-2 mb-1">
+                      <span class="text-xs font-mono text-accent tracking-wider">{record.displayDate}</span>
+                      <span class="text-xs px-1.5 py-0.5 rounded bg-surface-hover border border-border text-text-muted">{record.type === 'career' ? '就业' : '生活'}</span>
+                      <span class="text-xs text-text-muted">第 {record.week.toLocaleString()} 周</span>
+                    </div>
+                    <h3 class="font-semibold mb-1 group-hover:text-accent transition-colors">{record.title}</h3>
+                    <p class="text-sm text-text-muted leading-relaxed mb-3">{record.description}</p>
+                    <div class="flex flex-wrap gap-1.5">
+                      {record.tags.map((tag) => (
+                        <button data-tag={tag} class="tag-filter inline-flex text-xs px-2 py-0.5 rounded-full bg-accent/10 text-accent hover:bg-accent/20 transition-colors">#{tag}</button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {record.images.length > 0 && (
+                    <button class="image-toggle self-start p-2 rounded-lg border border-border text-text-muted hover:text-text hover:border-accent/40 hover:bg-surface-hover transition-all" aria-label="展开图片">
+                      <svg class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="m9 5 7 7-7 7" />
+                      </svg>
+                    </button>
+                  )}
+                </div>
+
+                {record.images.length > 0 && (
+                  <div class="image-panel hidden border-t border-border bg-surface/40 p-4" data-current="0">
+                    <div class="relative overflow-hidden rounded-xl border border-border bg-bg/60">
+                      {record.images.map((image, index) => (
+                        <figure class={`record-image-slide ${index === 0 ? 'active' : ''}`}>
+                          {image.kind === 'live-photo' && image.videoSrc ? (
+                            <div class="live-photo-shell">
+                              <img
+                                src={toAssetUrl(image.src)}
+                                alt={image.alt}
+                                class="live-photo-target w-full max-h-[420px] object-contain bg-black/20"
+                                data-live-photo={toAssetUrl(image.videoSrc)}
+                                data-live-photo-still-image-time={String(image.stillImageTime || 1.5)}
+                                loading="lazy"
+                              />
+                            </div>
+                          ) : image.kind === 'heic' ? (
+                            <img
+                              src={mediaPlaceholder}
+                              alt={image.alt}
+                              class="heic-image w-full max-h-[420px] object-contain bg-black/20"
+                              data-heic-src={toAssetUrl(image.originalSrc || image.src)}
+                              loading="lazy"
+                            />
+                          ) : (
+                            <img src={toAssetUrl(image.src)} alt={image.alt} class="w-full max-h-[420px] object-contain bg-black/20" loading="lazy" />
+                          )}
+                          {(image.caption || record.images.length > 1) && (
+                            <figcaption class="flex items-center justify-between gap-3 px-4 py-3 text-xs text-text-muted border-t border-border">
+                              <span>{image.caption || record.title}</span>
+                              <span class="image-index">{index + 1} / {record.images.length}</span>
+                            </figcaption>
+                          )}
+                        </figure>
+                      ))}
+                    </div>
+                    {record.images.length > 1 && (
+                      <div class="flex justify-end gap-2 mt-3">
+                        <button class="image-prev px-3 py-1.5 rounded-lg border border-border text-xs text-text-muted hover:text-text hover:border-accent/40 transition-colors">上一张</button>
+                        <button class="image-next px-3 py-1.5 rounded-lg border border-border text-xs text-text-muted hover:text-text hover:border-accent/40 transition-colors">下一张</button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+        </div>
+
+        <aside class="space-y-6">
+          <div id="cli" class="rounded-2xl border border-border bg-surface p-6">
+            <h2 class="text-2xl font-semibold mb-2">用 CLI 写入</h2>
+            <p class="text-sm text-text-muted leading-relaxed mb-4">
+              以后你可以直接告诉我“帮我记录这一周”，我就用这个脚本帮你追加数据；你自己也可以在项目根目录执行下面的命令。
+            </p>
+            <div class="space-y-3">
+              <div class="rounded-xl border border-border bg-bg/60 p-4">
+                <p class="text-xs text-text-muted mb-2">新增生活记录</p>
+                <code class="block text-xs leading-relaxed text-accent break-all">npm run life:add -- --type life --date 2026-06-17 --title "一次散步" --tags 散步,校园 --description "今天绕着学校走了一圈" --assets "/path/a.png,/path/b.heic"</code>
+              </div>
+              <div class="rounded-xl border border-border bg-bg/60 p-4">
+                <p class="text-xs text-text-muted mb-2">新增就业记录</p>
+                <code class="block text-xs leading-relaxed text-accent break-all">npm run life:add -- --type career --date 2026-06-17 --title "面试复盘" --tags 面试,后端 --description "复盘今天的面试" --assets "/path/a.jpg,/path/b.png"</code>
+              </div>
+              <div class="rounded-xl border border-border bg-bg/60 p-4">
+                <p class="text-xs text-text-muted mb-2">未来的 Live Photo</p>
+                <code class="block text-xs leading-relaxed text-accent break-all">npm run life:add -- --type life --date 2026-06-17 --title "会动的瞬间" --tags LivePhoto --description "jpg + mov 配对会自动走 Live Photo" --assets "/path/live.jpg,/path/live.mov"</code>
+              </div>
+              <div class="rounded-xl border border-border bg-bg/60 p-4">
+                <p class="text-xs text-text-muted mb-2">查看记录</p>
+                <code class="block text-xs leading-relaxed text-accent break-all">npm run life:list</code>
+              </div>
+            </div>
+            <p class="text-xs text-text-muted leading-relaxed mt-4">
+              `jpeg/png/webp/gif` 会直接展示，`heic/heif` 会优先尝试导入时转码，失败时走前端 `heic2any` 兜底；未来检测到 `jpg + mov/mp4` 配对时会自动按 Live Photo 方式展示。
+            </p>
+          </div>
+
+          <div class="rounded-2xl border border-border bg-surface p-6">
+            <h2 class="text-2xl font-semibold mb-4">怎么继续写</h2>
+            <div class="space-y-4">
+              <div class="p-4 rounded-xl border border-border bg-bg/40">
+                <p class="font-medium mb-1">就业默认优先</p>
+                <p class="text-sm text-text-muted leading-relaxed">默认只露出就业记录，避免生活内容干扰简历阅读。</p>
+              </div>
+              <div class="p-4 rounded-xl border border-border bg-bg/40">
+                <p class="font-medium mb-1">生活一键展开</p>
+                <p class="text-sm text-text-muted leading-relaxed">切到生活视角后，就业与生活记录会一起展示，更像私人年轮。</p>
+              </div>
+              <div class="p-4 rounded-xl border border-border bg-bg/40">
+                <p class="font-medium mb-1">图片折叠</p>
+                <p class="text-sm text-text-muted leading-relaxed">有图片的周记默认收起，点右侧三角后展开并支持左右翻看。</p>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  let currentMode = 'career';
+  let currentTag = 'all';
+
+  const modeButtons = document.querySelectorAll<HTMLButtonElement>('.view-mode-btn');
+  const tagButtons = document.querySelectorAll<HTMLButtonElement>('.tag-filter');
+  const cards = document.querySelectorAll<HTMLElement>('.record-card');
+  const weekCells = document.querySelectorAll<HTMLElement>('.life-week.has-memory');
+  const recordCount = document.getElementById('record-count');
+  const modeHint = document.getElementById('mode-hint');
+
+  function syncModeButtons() {
+    modeButtons.forEach((button) => {
+      const active = button.dataset.viewMode === currentMode;
+      button.classList.toggle('active', active);
+      button.classList.toggle('bg-accent', active);
+      button.classList.toggle('text-white', active);
+      button.classList.toggle('border', !active);
+      button.classList.toggle('border-border', !active);
+      button.classList.toggle('text-text-muted', !active);
+    });
+  }
+
+  function syncTagButtons() {
+    tagButtons.forEach((button) => {
+      const active = button.dataset.tag === currentTag;
+      button.classList.toggle('active', active);
+      button.classList.toggle('border-accent/30', active);
+      button.classList.toggle('bg-accent/10', active);
+      button.classList.toggle('text-accent', active);
+    });
+  }
+
+  function applyFilters() {
+    let visibleCount = 0;
+
+    cards.forEach((card) => {
+      const type = card.dataset.type;
+      const tags = (card.dataset.tags || '').split(',').filter(Boolean);
+      const modeVisible = currentMode === 'life' || type === 'career';
+      const tagVisible = currentTag === 'all' || tags.includes(currentTag);
+      const visible = modeVisible && tagVisible;
+      card.classList.toggle('hidden', !visible);
+      if (visible) visibleCount += 1;
+    });
+
+    weekCells.forEach((cell) => {
+      const types = (cell.dataset.type || '').split(',').filter(Boolean);
+      const shouldMuteLifeOnly = currentMode === 'career' && !types.includes('career') && types.includes('life');
+      cell.classList.toggle('career-muted-life', shouldMuteLifeOnly);
+    });
+
+    if (recordCount) recordCount.textContent = `${visibleCount} 条记录`;
+    if (modeHint) {
+      modeHint.textContent = currentMode === 'career'
+        ? '当前是就业视角，只展示 career 记录；点击生活视角后可查看全部。'
+        : '当前是生活视角，就业与生活记录会一起展示。';
+    }
+
+    syncModeButtons();
+    syncTagButtons();
+  }
+
+  function clearRecordHighlight() {
+    cards.forEach((card) => card.classList.remove('record-highlight'));
+  }
+
+  function revealRecordFromWeek(cell: HTMLElement) {
+    const target = cell.dataset.target;
+    const types = (cell.dataset.type || '').split(',').filter(Boolean);
+
+    if (!target) return;
+
+    currentTag = 'all';
+    if (currentMode === 'career' && !types.includes('career')) {
+      currentMode = 'life';
+    }
+
+    applyFilters();
+
+    const record = document.getElementById(`record-${target}`);
+    if (!record) return;
+
+    clearRecordHighlight();
+    record.classList.remove('hidden');
+    record.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    record.classList.add('record-highlight');
+    window.setTimeout(() => record.classList.remove('record-highlight'), 2200);
+  }
+
+  modeButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      currentMode = button.dataset.viewMode || 'career';
+      applyFilters();
+    });
+  });
+
+  tagButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      currentTag = button.dataset.tag || 'all';
+      document.getElementById('records')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      applyFilters();
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-jump-section]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const target = button.dataset.jumpSection;
+      if (target === 'records') currentMode = 'life';
+      applyFilters();
+      document.getElementById(target || '')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+
+  weekCells.forEach((cell) => {
+    cell.addEventListener('click', () => revealRecordFromWeek(cell));
+  });
+
+  document.querySelectorAll<HTMLElement>('.record-card').forEach((card) => {
+    const toggle = card.querySelector<HTMLButtonElement>('.image-toggle');
+    const panel = card.querySelector<HTMLElement>('.image-panel');
+    const slides = card.querySelectorAll<HTMLElement>('.record-image-slide');
+    const prev = card.querySelector<HTMLButtonElement>('.image-prev');
+    const next = card.querySelector<HTMLButtonElement>('.image-next');
+    const icon = toggle?.querySelector<SVGElement>('svg');
+    let current = 0;
+
+    function renderSlide() {
+      slides.forEach((slide, index) => slide.classList.toggle('active', index === current));
+      if (panel) panel.dataset.current = String(current);
+    }
+
+    toggle?.addEventListener('click', () => {
+      panel?.classList.toggle('hidden');
+      icon?.classList.toggle('rotate-90');
+    });
+
+    prev?.addEventListener('click', () => {
+      current = (current - 1 + slides.length) % slides.length;
+      renderSlide();
+    });
+
+    next?.addEventListener('click', () => {
+      current = (current + 1) % slides.length;
+      renderSlide();
+    });
+  });
+
+  async function initHeicFallback() {
+    const heicImages = document.querySelectorAll<HTMLImageElement>('.heic-image[data-heic-src]');
+    if (heicImages.length === 0) return;
+
+    try {
+      const mod = await import('heic2any');
+      const heic2any = (mod as any).default || mod;
+
+      for (const img of heicImages) {
+        if (img.dataset.heicReady === 'true') continue;
+        const heicSrc = img.dataset.heicSrc;
+        if (!heicSrc) continue;
+
+        try {
+          const response = await fetch(heicSrc);
+          const blob = await response.blob();
+          const converted = await heic2any({ blob, toType: 'image/jpeg' });
+          const outputBlob = Array.isArray(converted) ? converted[0] : converted;
+          img.src = URL.createObjectURL(outputBlob);
+          img.dataset.heicReady = 'true';
+        } catch {
+          img.dataset.heicReady = 'error';
+          img.closest('figure')?.classList.add('media-failed');
+        }
+      }
+    } catch {
+      heicImages.forEach((img) => img.closest('figure')?.classList.add('media-failed'));
+    }
+  }
+
+  async function initLivePhotos() {
+    const livePhotoTargets = document.querySelectorAll<HTMLImageElement>('.live-photo-target[data-live-photo]');
+    if (livePhotoTargets.length === 0) return;
+
+    try {
+      const mod = await import('laphs');
+      const LivePhotos = (mod as any).default || mod;
+      LivePhotos?.initialize?.(Array.from(livePhotoTargets));
+    } catch {
+      livePhotoTargets.forEach((img) => img.closest('figure')?.classList.add('media-failed'));
+    }
+  }
+
+  applyFilters();
+  initHeicFallback();
+  initLivePhotos();
+</script>
+
+<style>
+  .life-grid {
+    display: grid;
+    grid-template-columns: repeat(52, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .life-week {
+    position: relative;
+    aspect-ratio: 1;
+    border-radius: 3px;
+    background: rgba(113, 113, 122, 0.18);
+    border: 1px solid rgba(129, 140, 248, 0.04);
+    cursor: default;
+    padding: 0;
+    transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .life-week.has-memory {
+    cursor: pointer;
+  }
+
+  .life-week.lived {
+    background: rgba(129, 140, 248, 0.28);
+    border-color: rgba(129, 140, 248, 0.2);
+  }
+
+  .life-week.current {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.18), 0 0 18px rgba(129, 140, 248, 0.45);
+  }
+
+  .life-week.has-memory {
+    background: linear-gradient(135deg, var(--color-accent), #a78bfa);
+    border-color: rgba(255, 255, 255, 0.35);
+    box-shadow: 0 0 14px rgba(129, 140, 248, 0.35);
+  }
+
+  .life-week.has-career {
+    background: linear-gradient(135deg, var(--color-accent), #a78bfa);
+  }
+
+  .life-week.has-life {
+    background: linear-gradient(135deg, #34d399, #818cf8);
+  }
+
+  .life-week.career-muted-life {
+    background: rgba(129, 140, 248, 0.16);
+    border-color: rgba(129, 140, 248, 0.1);
+    box-shadow: none;
+  }
+
+  .life-week:hover {
+    transform: scale(1.65);
+    border-color: rgba(255, 255, 255, 0.45);
+    z-index: 8;
+  }
+
+  .life-week::after {
+    content: attr(data-date-label);
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 8px);
+    transform: translateX(-50%) scale(0.9);
+    width: max-content;
+    max-width: 220px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--color-border);
+    background: rgba(26, 26, 40, 0.96);
+    color: var(--color-text);
+    font-size: 11px;
+    line-height: 1;
+    white-space: nowrap;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+  }
+
+  .life-week:hover::after {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+
+  .legend {
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 3px;
+    display: inline-block;
+  }
+
+  .legend.lived { background: rgba(129, 140, 248, 0.45); }
+  .legend.current { background: var(--color-accent); box-shadow: 0 0 10px rgba(129, 140, 248, 0.55); }
+  .legend.future { background: rgba(113, 113, 122, 0.22); }
+  .legend.career { background: linear-gradient(135deg, var(--color-accent), #a78bfa); }
+  .legend.life { background: linear-gradient(135deg, #34d399, #818cf8); }
+
+  .record-image-slide {
+    display: none;
+  }
+
+  .record-image-slide.active {
+    display: block;
+  }
+
+  .live-photo-shell {
+    position: relative;
+  }
+
+  .media-failed::after {
+    content: '当前环境无法直接解码这张媒体';
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 220px;
+    color: var(--color-text-muted);
+    font-size: 12px;
+    background: rgba(255, 255, 255, 0.02);
+  }
+
+  .media-failed img {
+    display: none;
+  }
+
+  .record-highlight {
+    border-color: rgba(129, 140, 248, 0.8) !important;
+    box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.14), 0 18px 45px rgba(129, 140, 248, 0.18);
+  }
+
+  .rotate-90 {
+    transform: rotate(90deg);
+  }
+
+  @media (max-width: 768px) {
+    .life-grid {
+      grid-template-columns: repeat(26, minmax(0, 1fr));
+      gap: 3px;
+    }
+  }
+</style>

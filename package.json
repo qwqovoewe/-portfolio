@@ -9,7 +9,9 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "life:add": "node scripts/life-cli.mjs add",
+    "life:list": "node scripts/life-cli.mjs list"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.2",
@@ -17,6 +19,9 @@
     "@tailwindcss/vite": "^4.2.2",
     "astro": "^6.1.2",
     "atropos": "^2.0.2",
+    "heic2any": "^0.0.4",
+    "laphs": "^1.0.0",
+    "sharp": "^0.35.1",
     "tailwindcss": "^4.2.2"
   },
   "overrides": {
