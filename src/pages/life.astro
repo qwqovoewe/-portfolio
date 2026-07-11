@@ -37,7 +37,7 @@ const records = lifeRecords
     week: getWeekIndex(parseRecordDate(record.date)),
     displayDate: formatRecordDate(record.date),
   }))
-  .sort((a, b) => parseRecordDate(b.date).getTime() - parseRecordDate(a.date).getTime());
+  .sort((a, b) => parseRecordDate(a.date).getTime() - parseRecordDate(b.date).getTime());
 
 const recordsByWeek = new Map<number, typeof records>();
 for (const record of records) {
@@ -176,6 +176,7 @@ const withImageCount = records.filter((record) => record.images.length > 0).leng
               data-week={week.index}
               data-target={week.targetId || ''}
               data-date-label={week.dateLabel}
+              data-title-label={week.records.length > 0 ? week.records.map((record) => `${record.displayDate} · ${record.title}`).join(' / ') : `第 ${week.year + 1} 年 · 第 ${week.weekOfYear} 周`}
               title={week.title}
               aria-label={week.title}
             ></button>
@@ -613,25 +614,28 @@ const withImageCount = records.filter((record) => record.images.length > 0).leng
   }
 
   .life-week::after {
-    content: attr(data-date-label);
+    content: attr(data-date-label) '\A' attr(data-title-label);
     position: absolute;
     left: 50%;
     bottom: calc(100% + 8px);
     transform: translateX(-50%) scale(0.9);
     width: max-content;
-    max-width: 220px;
-    padding: 6px 8px;
+    min-width: 160px;
+    max-width: 280px;
+    padding: 8px 10px;
     border-radius: 8px;
     border: 1px solid var(--color-border);
     background: rgba(26, 26, 40, 0.96);
     color: var(--color-text);
     font-size: 11px;
-    line-height: 1;
-    white-space: nowrap;
+    line-height: 1.4;
+    white-space: pre-line;
+    text-align: left;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.15s ease, transform 0.15s ease;
+    z-index: 20;
   }
 
   .life-week:hover::after {

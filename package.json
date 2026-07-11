@@ -7,7 +7,11 @@
   },
   "scripts": {
     "dev": "astro dev",
+    "prepare": "npm run hooks:install || true",
+    "hooks:install": "git config core.hooksPath .githooks",
+    "lint": "astro check && node scripts/lint-portfolio.mjs",
     "build": "astro build",
+    "verify": "npm run lint && npm run build",
     "preview": "astro preview",
     "astro": "astro",
     "life:add": "node scripts/life-cli.mjs add",
@@ -26,5 +30,9 @@
   },
   "overrides": {
     "vite": "^7"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.9",
+    "typescript": "^6.0.3"
   }
 }
