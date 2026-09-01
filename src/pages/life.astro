@@ -78,9 +78,14 @@ const lifeStats = [
   { label: '生命进度', value: `${livedPercent}%`, hint: '每一格都是一周' },
 ];
 
-const allTags = [...new Set(records.flatMap((record) => record.tags))];
-const careerCount = records.filter((record) => record.type === 'career').length;
-const lifeCount = records.filter((record) => record.type === 'life').length;
+const categories = [
+  { key: 'intern', label: '实习生阶段' },
+  { key: 'student', label: '学生生涯' },
+  { key: 'life', label: '生活' },
+] as const;
+const categoryCounts = Object.fromEntries(
+  categories.map((c) => [c.key, records.filter((r) => r.category === c.key).length]),
+) as Record<string, number>;
 const withImageCount = records.filter((record) => record.images.length > 0).length;
 ---
 
@@ -107,14 +112,13 @@ const withImageCount = records.filter((record) => record.images.length > 0).leng
         <div class="flex flex-wrap items-center gap-2 mb-5">
           <span class="text-xs px-2.5 py-1 rounded-full bg-accent/10 text-accent border border-accent/20">生活区</span>
           <span class="text-xs px-2.5 py-1 rounded-full bg-surface-hover text-text-muted border border-border">Life in Weeks</span>
-          <span class="text-xs px-2.5 py-1 rounded-full bg-surface-hover text-text-muted border border-border">CLI 数据驱动</span>
         </div>
 
         <h1 class="text-4xl md:text-6xl font-bold tracking-tight mb-4">
           把生活折成<span class="text-accent">一周一格</span>
         </h1>
         <p class="max-w-2xl text-text-muted leading-relaxed">
-          默认是就业视角，只展示求职、项目、实习相关记录；切到生活视角后，会把就业和生活两条线一起展开。每条记录都可以带标签、描述和图片，图片通过 CLI 写入并优化后展示。
+          默认是就业视角，只展示就业相关记录；切到生活视角后，会把就业和生活两条线一起展开。每条记录都可以带标签、描述和图片。
         </p>
         <div class="flex flex-wrap gap-3 mt-8">
           <button data-view-mode="career" class="view-mode-btn active px-5 py-2.5 rounded-lg bg-accent text-white text-sm font-medium hover:bg-accent-hover transition-colors">
@@ -136,21 +140,16 @@ const withImageCount = records.filter((record) => record.images.length > 0).leng
         ))}
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-        <div class="rounded-xl border border-border bg-surface/70 p-5">
-          <p class="text-sm text-text-muted mb-2">就业记录</p>
-          <p class="text-2xl font-semibold text-text">{careerCount} 条</p>
-          <p class="text-xs text-text-muted mt-2">默认展示这部分</p>
-        </div>
-        <div class="rounded-xl border border-border bg-surface/70 p-5">
-          <p class="text-sm text-text-muted mb-2">生活记录</p>
-          <p class="text-2xl font-semibold text-text">{lifeCount} 条</p>
-          <p class="text-xs text-text-muted mt-2">生活视角中展示</p>
-        </div>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+        {categories.map((cat) => (
+          <div class="rounded-xl border border-border bg-surface/70 p-5">
+            <p class="text-sm text-text-muted mb-2">{cat.label}</p>
+            <p class="text-2xl font-semibold text-text">{categoryCounts[cat.key]} 条</p>
+          </div>
+        ))}
         <div class="rounded-xl border border-border bg-surface/70 p-5">
           <p class="text-sm text-text-muted mb-2">图片周记</p>
           <p class="text-2xl font-semibold text-text">{withImageCount} 组</p>
-          <p class="text-xs text-text-muted mt-2">可折叠翻看</p>
         </div>
       </div>
 
@@ -158,12 +157,11 @@ const withImageCount = records.filter((record) => record.images.length > 0).leng
         <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
           <div>
             <h2 class="text-2xl font-semibold mb-1">Life in Weeks</h2>
-            <p class="text-sm text-text-muted">每个小格代表一周，带记录的格子会按就业/生活类型上色，跟随当前视角过滤。</p>
+            <p class="text-sm text-text-muted">每个小格代表一周，带记录的格子会按类型上色，点击可跳转到对应记录。</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <span class="text-xs px-3 py-1.5 rounded-full border border-accent/30 bg-accent/10 text-accent">周视图</span>
             <button data-jump-section="records" class="text-xs px-3 py-1.5 rounded-full border border-border bg-bg/40 text-text-muted hover:text-text hover:border-accent/40 transition-colors">生活片段</button>
-            <button data-jump-section="cli" class="text-xs px-3 py-1.5 rounded-full border border-border bg-bg/40 text-text-muted hover:text-text hover:border-accent/40 transition-colors">CLI 写入</button>
           </div>
         </div>
 
@@ -192,21 +190,20 @@ const withImageCount = records.filter((record) => record.images.length > 0).leng
         </div>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-6">
-        <div id="records" class="rounded-2xl border border-border bg-surface p-6">
+      <div id="records" class="rounded-2xl border border-border bg-surface p-6">
           <div class="flex items-center justify-between gap-4 mb-6">
             <div>
               <h2 class="text-2xl font-semibold mb-1">生活片段</h2>
               <p id="mode-hint" class="text-sm text-text-muted">当前是就业视角，只展示 career 记录；点击生活视角后可查看全部。</p>
             </div>
-            <span id="record-count" class="text-xs px-2.5 py-1 rounded-full bg-accent/10 text-accent border border-accent/20">{careerCount} 条记录</span>
+            <span id="record-count" class="text-xs px-2.5 py-1 rounded-full bg-accent/10 text-accent border border-accent/20">{records.filter((r) => r.type === 'career').length} 条记录</span>
           </div>
 
           <div class="flex flex-wrap gap-2 mb-6">
-            <button data-tag="all" class="tag-filter active text-xs px-3 py-1.5 rounded-full border border-accent/30 bg-accent/10 text-accent transition-colors">全部标签</button>
-            {allTags.map((tag) => (
-              <button data-tag={tag} class="tag-filter text-xs px-3 py-1.5 rounded-full border border-border bg-bg/40 text-text-muted hover:text-text hover:border-accent/40 transition-colors">
-                #{tag}
+            <button data-category="all" class="category-filter active text-xs px-3 py-1.5 rounded-full border border-accent/30 bg-accent/10 text-accent transition-colors">全部</button>
+            {categories.map((cat) => (
+              <button data-category={cat.key} class="category-filter text-xs px-3 py-1.5 rounded-full border border-border bg-bg/40 text-text-muted hover:text-text hover:border-accent/40 transition-colors">
+                {cat.label}
               </button>
             ))}
           </div>
@@ -217,7 +214,7 @@ const withImageCount = records.filter((record) => record.images.length > 0).leng
                 id={`record-${record.id}`}
                 class="record-card group rounded-xl border border-border bg-bg/35 hover:border-accent/30 transition-colors overflow-hidden"
                 data-type={record.type}
-                data-tags={record.tags.join(',')}
+                data-category={record.category}
                 data-week={record.week}
               >
                 <div class="flex gap-4 p-5">
@@ -236,16 +233,18 @@ const withImageCount = records.filter((record) => record.images.length > 0).leng
                   <div class="flex-1 min-w-0">
                     <div class="flex flex-wrap items-center gap-2 mb-1">
                       <span class="text-xs font-mono text-accent tracking-wider">{record.displayDate}</span>
-                      <span class="text-xs px-1.5 py-0.5 rounded bg-surface-hover border border-border text-text-muted">{record.type === 'career' ? '就业' : '生活'}</span>
+                      <span class="text-xs px-1.5 py-0.5 rounded bg-surface-hover border border-border text-text-muted">{categories.find((c) => c.key === record.category)?.label}</span>
                       <span class="text-xs text-text-muted">第 {record.week.toLocaleString()} 周</span>
                     </div>
                     <h3 class="font-semibold mb-1 group-hover:text-accent transition-colors">{record.title}</h3>
                     <p class="text-sm text-text-muted leading-relaxed mb-3">{record.description}</p>
-                    <div class="flex flex-wrap gap-1.5">
-                      {record.tags.map((tag) => (
-                        <button data-tag={tag} class="tag-filter inline-flex text-xs px-2 py-0.5 rounded-full bg-accent/10 text-accent hover:bg-accent/20 transition-colors">#{tag}</button>
-                      ))}
-                    </div>
+                    {record.tags.length > 0 && (
+                      <div class="flex flex-wrap gap-1.5">
+                        {record.tags.map((tag) => (
+                          <span class="text-xs px-2 py-0.5 rounded-full bg-accent/10 text-accent/80">#{tag}</span>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   {record.images.length > 0 && (
@@ -305,65 +304,16 @@ const withImageCount = records.filter((record) => record.images.length > 0).leng
             ))}
           </div>
         </div>
-
-        <aside class="space-y-6">
-          <div id="cli" class="rounded-2xl border border-border bg-surface p-6">
-            <h2 class="text-2xl font-semibold mb-2">用 CLI 写入</h2>
-            <p class="text-sm text-text-muted leading-relaxed mb-4">
-              以后你可以直接告诉我“帮我记录这一周”，我就用这个脚本帮你追加数据；你自己也可以在项目根目录执行下面的命令。
-            </p>
-            <div class="space-y-3">
-              <div class="rounded-xl border border-border bg-bg/60 p-4">
-                <p class="text-xs text-text-muted mb-2">新增生活记录</p>
-                <code class="block text-xs leading-relaxed text-accent break-all">npm run life:add -- --type life --date 2026-06-17 --title "一次散步" --tags 散步,校园 --description "今天绕着学校走了一圈" --assets "/path/a.png,/path/b.heic"</code>
-              </div>
-              <div class="rounded-xl border border-border bg-bg/60 p-4">
-                <p class="text-xs text-text-muted mb-2">新增就业记录</p>
-                <code class="block text-xs leading-relaxed text-accent break-all">npm run life:add -- --type career --date 2026-06-17 --title "面试复盘" --tags 面试,后端 --description "复盘今天的面试" --assets "/path/a.jpg,/path/b.png"</code>
-              </div>
-              <div class="rounded-xl border border-border bg-bg/60 p-4">
-                <p class="text-xs text-text-muted mb-2">未来的 Live Photo</p>
-                <code class="block text-xs leading-relaxed text-accent break-all">npm run life:add -- --type life --date 2026-06-17 --title "会动的瞬间" --tags LivePhoto --description "jpg + mov 配对会自动走 Live Photo" --assets "/path/live.jpg,/path/live.mov"</code>
-              </div>
-              <div class="rounded-xl border border-border bg-bg/60 p-4">
-                <p class="text-xs text-text-muted mb-2">查看记录</p>
-                <code class="block text-xs leading-relaxed text-accent break-all">npm run life:list</code>
-              </div>
-            </div>
-            <p class="text-xs text-text-muted leading-relaxed mt-4">
-              `jpeg/png/webp/gif` 会直接展示，`heic/heif` 会优先尝试导入时转码，失败时走前端 `heic2any` 兜底；未来检测到 `jpg + mov/mp4` 配对时会自动按 Live Photo 方式展示。
-            </p>
-          </div>
-
-          <div class="rounded-2xl border border-border bg-surface p-6">
-            <h2 class="text-2xl font-semibold mb-4">怎么继续写</h2>
-            <div class="space-y-4">
-              <div class="p-4 rounded-xl border border-border bg-bg/40">
-                <p class="font-medium mb-1">就业默认优先</p>
-                <p class="text-sm text-text-muted leading-relaxed">默认只露出就业记录，避免生活内容干扰简历阅读。</p>
-              </div>
-              <div class="p-4 rounded-xl border border-border bg-bg/40">
-                <p class="font-medium mb-1">生活一键展开</p>
-                <p class="text-sm text-text-muted leading-relaxed">切到生活视角后，就业与生活记录会一起展示，更像私人年轮。</p>
-              </div>
-              <div class="p-4 rounded-xl border border-border bg-bg/40">
-                <p class="font-medium mb-1">图片折叠</p>
-                <p class="text-sm text-text-muted leading-relaxed">有图片的周记默认收起，点右侧三角后展开并支持左右翻看。</p>
-              </div>
-            </div>
-          </div>
-        </aside>
-      </div>
     </div>
   </section>
 </Layout>
 
 <script>
   let currentMode = 'career';
-  let currentTag = 'all';
+  let currentCategory = 'all';
 
   const modeButtons = document.querySelectorAll<HTMLButtonElement>('.view-mode-btn');
-  const tagButtons = document.querySelectorAll<HTMLButtonElement>('.tag-filter');
+  const categoryButtons = document.querySelectorAll<HTMLButtonElement>('.category-filter');
   const cards = document.querySelectorAll<HTMLElement>('.record-card');
   const weekCells = document.querySelectorAll<HTMLElement>('.life-week.has-memory');
   const recordCount = document.getElementById('record-count');
@@ -381,13 +331,16 @@ const withImageCount = records.filter((record) => record.images.length > 0).leng
     });
   }
 
-  function syncTagButtons() {
-    tagButtons.forEach((button) => {
-      const active = button.dataset.tag === currentTag;
+  function syncCategoryButtons() {
+    categoryButtons.forEach((button) => {
+      const active = button.dataset.category === currentCategory;
       button.classList.toggle('active', active);
       button.classList.toggle('border-accent/30', active);
       button.classList.toggle('bg-accent/10', active);
       button.classList.toggle('text-accent', active);
+      button.classList.toggle('border-border', !active);
+      button.classList.toggle('bg-bg/40', !active);
+      button.classList.toggle('text-text-muted', !active);
     });
   }
 
@@ -396,29 +349,36 @@ const withImageCount = records.filter((record) => record.images.length > 0).leng
 
     cards.forEach((card) => {
       const type = card.dataset.type;
-      const tags = (card.dataset.tags || '').split(',').filter(Boolean);
+      const category = card.dataset.category;
       const modeVisible = currentMode === 'life' || type === 'career';
-      const tagVisible = currentTag === 'all' || tags.includes(currentTag);
-      const visible = modeVisible && tagVisible;
+      const categoryVisible = currentCategory === 'all' || category === currentCategory;
+      const visible = (currentCategory === 'all' ? modeVisible : true) && categoryVisible;
       card.classList.toggle('hidden', !visible);
       if (visible) visibleCount += 1;
     });
 
     weekCells.forEach((cell) => {
       const types = (cell.dataset.type || '').split(',').filter(Boolean);
-      const shouldMuteLifeOnly = currentMode === 'career' && !types.includes('career') && types.includes('life');
+      const shouldMuteLifeOnly = currentCategory === 'all' && currentMode === 'career' && !types.includes('career') && types.includes('life');
       cell.classList.toggle('career-muted-life', shouldMuteLifeOnly);
     });
 
     if (recordCount) recordCount.textContent = `${visibleCount} 条记录`;
     if (modeHint) {
-      modeHint.textContent = currentMode === 'career'
-        ? '当前是就业视角，只展示 career 记录；点击生活视角后可查看全部。'
-        : '当前是生活视角，就业与生活记录会一起展示。';
+      if (currentCategory !== 'all') {
+        const label = categoryButtons.length > 0
+          ? Array.from(categoryButtons).find((b) => b.dataset.category === currentCategory)?.textContent
+          : '';
+        modeHint.textContent = `当前筛选：${label || currentCategory}`;
+      } else {
+        modeHint.textContent = currentMode === 'career'
+          ? '当前是就业视角，只展示就业记录；点击生活视角后可查看全部。'
+          : '当前是生活视角，就业与生活记录会一起展示。';
+      }
     }
 
     syncModeButtons();
-    syncTagButtons();
+    syncCategoryButtons();
   }
 
   function clearRecordHighlight() {
@@ -431,7 +391,7 @@ const withImageCount = records.filter((record) => record.images.length > 0).leng
 
     if (!target) return;
 
-    currentTag = 'all';
+    currentCategory = 'all';
     if (currentMode === 'career' && !types.includes('career')) {
       currentMode = 'life';
     }
@@ -455,9 +415,9 @@ const withImageCount = records.filter((record) => record.images.length > 0).leng
     });
   });
 
-  tagButtons.forEach((button) => {
+  categoryButtons.forEach((button) => {
     button.addEventListener('click', () => {
-      currentTag = button.dataset.tag || 'all';
+      currentCategory = button.dataset.category || 'all';
       document.getElementById('records')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       applyFilters();
     });

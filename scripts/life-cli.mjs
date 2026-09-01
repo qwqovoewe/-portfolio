@@ -37,11 +37,12 @@ function usage() {
   console.log(`
 用法：
   npm run life:list
-  npm run life:add -- --type life --date 2026-06-17 --title "一次散步" --tags 散步,校园 --description "今天绕着学校走了一圈"
-  npm run life:add -- --type career --date 2026-06-17 --title "面试复盘" --tags 面试,后端 --description "复盘今天的面试" --assets "/path/a.png,/path/b.jpg"
+  npm run life:add -- --type life --category life --date 2026-06-17 --title "一次散步" --tags 散步,校园 --description "今天绕着学校走了一圈"
+  npm run life:add -- --type career --category intern --date 2026-06-17 --title "面试复盘" --tags 面试,后端 --description "复盘今天的面试"
 
 字段：
   --type         life 或 career。默认 career
+  --category     intern(实习生阶段) / student(学生生涯) / life(生活)。默认按 type 推断：career→intern，life→life
   --date         YYYY-MM-DD，默认今天
   --title        记录标题，必填
   --description  记录描述，必填
@@ -76,6 +77,16 @@ function normalizeType(value) {
     throw new Error('--type 只能是 career 或 life');
   }
   return value;
+}
+
+function normalizeCategory(value, type) {
+  if (value) {
+    if (!['intern', 'student', 'life'].includes(value)) {
+      throw new Error('--category 只能是 intern、student 或 life');
+    }
+    return value;
+  }
+  return type === 'life' ? 'life' : 'intern';
 }
 
 async function readRecordsSource() {
@@ -354,6 +365,7 @@ async function ingestAssets(inputs, recordImageDir, title) {
 
 async function addRecord() {
   const type = normalizeType(args.type);
+  const category = normalizeCategory(args.category, type);
   const date = normalizeDate(args.date);
   const title = args.title;
   const description = args.description;
@@ -381,6 +393,7 @@ async function addRecord() {
   records.unshift({
     id,
     type,
+    category,
     date,
     title,
     description,

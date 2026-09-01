@@ -93,6 +93,9 @@ for (const record of lifeRecords) {
   if (!['career', 'life'].includes(record.type)) {
     fail(`Life 记录类型非法: ${record.id} (${record.type})`);
   }
+  if (!['intern', 'student', 'life'].includes(record.category)) {
+    fail(`Life 记录分类非法: ${record.id} (${record.category})`);
+  }
   if (!record.title || !record.description || !Array.isArray(record.tags) || !Array.isArray(record.images)) {
     fail(`Life 记录缺少必要字段: ${record.id}`);
   }
