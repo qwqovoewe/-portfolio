@@ -326,6 +326,15 @@ export const techSkills = {
 
 export const articles = [
   {
+    label: "技术实践",
+    title: "Agent 的工具调用演进：从 Function Calling 到 MCP、Skill 与 CLI",
+    platform: "飞书文档",
+    url: "https://qwqovoewe.feishu.cn/wiki/X0G7wbBABi50NikdXfScFHEKnbc",
+    date: "2026.09",
+    description: "Function Calling 让模型表达结构化调用意图，MCP 把 N×M 的适配收敛成 N+M，Skill 负责任务策略，CLI 赢在执行层。梳理四代工具调用机制各自解决的问题与边界。",
+    tags: ["AI Agent", "MCP", "Function Calling", "CLI"],
+  },
+  {
     label: "写给沸点同学的",
     title: "AI 时代，你的学习路线该变了",
     platform: "飞书文档",
