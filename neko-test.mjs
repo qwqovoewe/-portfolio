@@ -1,0 +1,32 @@
+import {chromium} from 'playwright-core'
+import assert from 'node:assert/strict'
+const b=await chromium.launch({channel:'chrome'})
+try {
+const p=await b.newPage()
+p.on('pageerror',e=>console.error(e))
+p.setDefaultTimeout(5000)
+const url=new URL('index.html',import.meta.url).href
+await p.goto(url)
+const cat=p.locator('#oneko')
+await p.waitForFunction(()=>document.querySelector('#oneko')?.style.backgroundImage.startsWith('url'))
+await p.mouse.move(1230,670)
+await p.mouse.down()
+await p.mouse.move(1150,580,{steps:6})
+await p.mouse.up()
+assert(Math.abs((await cat.boundingBox()).x-1131)<2)
+await cat.click()
+await p.mouse.move(970,550)
+await p.waitForFunction(()=>window.NEKO_POSITION.x<1030)
+await p.click('#life');await p.waitForTimeout(2000)
+await p.mouse.move(720,460)
+await p.waitForFunction(()=>Math.hypot(window.NEKO_POSITION.x-720,window.NEKO_POSITION.y-460)<45)
+console.log('cat drag, follow, life ok')
+await cat.click()
+await p.waitForFunction(()=>window.NEKO_POSITION.x===1230)
+await p.click('#lifeMotion')
+assert(!await cat.isVisible())
+const mobile=await b.newPage({hasTouch:true,isMobile:true,viewport:{width:390,height:844}})
+await mobile.goto(url)
+assert.equal(await mobile.locator('#oneko').count(),0)
+console.log('return, pause, touch ok')
+}finally{await b.close()}

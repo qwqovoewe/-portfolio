@@ -1,0 +1,109 @@
+[
+  {
+    "slug": "slow-sql",
+    "name": "慢SQL治理平台",
+    "overview": "设计并落地聚合+告警+持久化流水线，补齐告警订阅与巡检功能，形成优化闭环。",
+    "highlights": [
+      "高性能聚合器：基于时间窗口轮转实现分层聚合结构，优化并发模型降低热点Key锁竞争，聚合耗时下降60%（830ms→340ms），并发QPS提升2.1倍",
+      "Kafka消费一致性：采用Hash分片与Sticky+StaticMember消费策略，保障多Pod场景下聚合一致性，降低数据抖动与重复告警",
+      "平台能力闭环：实现动态通知、静默、白名单、自定义配置、跳转详情，集成索引推荐与根因定位"
+    ],
+    "techStack": [
+      "Java",
+      "Kafka",
+      "ClickHouse",
+      "Redis",
+      "Spring Boot"
+    ]
+  },
+  {
+    "slug": "binlog-sql",
+    "name": "全量SQL分析系统",
+    "overview": "负责Binlog SQL实时采集与持久化，提供TOP SQL定位、表级流量分析等能力，实现SQL写入可观测。",
+    "highlights": [
+      "消费链路调优：通过PProf定位瓶颈，采用池化复用、列式插入等优化，单Pod吞吐提升2倍（12→25MB/s），端到端延迟<1min",
+      "MQ发送优化：采用Protobuf序列化+LZ4压缩降低网络开销，环形缓冲区+令牌桶优化文件读取，单分片稳定处理4K+ Event QPS",
+      "整体架构设计：Reader/Sender架构，采集解析与聚合发送解耦，消费侧多Worker并发消费+批量写入，全链路支持水平扩展",
+      "异步聚合+核查：降低数据噪声1/3+，增量/日报双轨告警接入IM触达到人，增量收口效率显著提升"
+    ],
+    "techStack": [
+      "Java",
+      "Kafka",
+      "Protobuf",
+      "LZ4",
+      "ClickHouse"
+    ]
+  },
+  {
+    "slug": "redis-agent",
+    "name": "Redis/RedKV 告警根因定位Agent",
+    "overview": "将原有Pipeline串行架构重构为ReAct模式的Agent根因定位系统，实现从告警触发到根因输出的全自动闭环。",
+    "highlights": [
+      "设计ReAct模式Agent，基于Tool Calling实现多轮自主推导与工具调度，覆盖Redis/RedKV共5类告警场景",
+      "设计基线-当前对比压缩算法，采集指标从千级数据点压缩至百级token，信息密度提升约10倍",
+      "将SOP编码为结构化提示词，设计分层过滤与R值判定，实现大key/hotkey等7类根因量化判定",
+      "设计Tool/Collector/DataSource三层采集架构，Step/Turn/Message三级持久化，支持诊断全链路观测",
+      "累计完成300+根因定位，新版平均耗时48.6s（提升约8倍），DBA反馈准确性显著提升"
+    ],
+    "techStack": [
+      "Python",
+      "LangChain",
+      "ReAct Agent",
+      "Prometheus",
+      "PQL"
+    ]
+  },
+  {
+    "slug": "dts-conflict",
+    "name": "出海链路DTS冲突告警",
+    "overview": "负责小红书出海链路DTS同步数据冲突告警，实时观测与告警，辅助业务纠偏，保障出海链路的稳定性与安全性。",
+    "highlights": [
+      "三层线程池并发，支撑百万级数据聚合/核查（聚合1.68w条/2.9s，核查58条/s），保障小时级告警/存量清洗时效",
+      "主键分段+滑动窗口解决OOM问题，连接池缓存复用+容量调优保障7×24小时稳定运行",
+      "异步聚合+核查降低数据曝光1/3+，增量/日报双轨告警接入IM触达到人",
+      "提供差异详情数据与修复SQL导出，增量收口效率提升50%+"
+    ],
+    "techStack": [
+      "Java",
+      "Kafka",
+      "MySQL",
+      "IM"
+    ]
+  },
+  {
+    "slug": "health-miniapp",
+    "name": "狮山健康小程序",
+    "overview": "基于微信生态的AI健康管理程序，提供健康建议、饮食评分、运动打卡、排行榜等功能，生成个性化建议，激励健康习惯养成。",
+    "highlights": [
+      "集成Qwen+菜品识别API实现健康问答与营养分析，通过Prompt+样本微调，问答准确率70%→80%，菜品分析准确率提升15%",
+      "WebSocket实现AI回答流式输出，TTFT≈490ms（30轮），用写时删除与TTL控制策略，降低大模型调用频率",
+      "Redis缓存架构：实现排行榜(ZSet)/浏览量(Hash)/点赞(延迟双删)，Canal+binlog保障缓存一致性",
+      "微信生态对接：ThreadLocal传递用户信息，实现微信快捷登录，获取用户步数、定位与跑步速率等运动数据"
+    ],
+    "techStack": [
+      "Spring Boot",
+      "WebSocket",
+      "Qwen",
+      "Redis",
+      "MySQL"
+    ]
+  },
+  {
+    "slug": "code-knowledge",
+    "name": "代码存储库平台",
+    "overview": "用户既要按项目信息找仓库，也要在源码里搜关键词。除了把数据搜出来，还得让大批量检索结果能导出、能重新导入，中断后也能接着传。",
+    "highlights": [
+      "检索设计　用 Elasticsearch 的 project 和 code 两个索引分别存放项目信息与代码文本。写入时细分词，查询时采用较粗的粒度，再用布尔查询组合多个检索条件。",
+      "大批量导出　用 Scroll 分批读取匹配结果，分块生成 CSV，用 LRU 缓存限制去重占用的内存。导入时配合 Bulk API 批量写入索引。",
+      "任务隔离　用 CompletableFuture 串联异步任务，把文件读写与压缩、校验分到两个线程池，避免等待 I/O 的任务占满计算线程。",
+      "进度与续传　Redis Bitmap 记录已完成的分片，Hash 保存任务信息。前端轮询展示进度，传输中断后只补缺失的分片。",
+      "自动打标签　查询不到的项目标识也暂存到 Redis，减少重复请求。给过期时间加上随机偏移，避免大量缓存同时失效。"
+    ],
+    "techStack": [
+      "Spring Boot",
+      "Elasticsearch",
+      "Redis",
+      "NIO"
+    ]
+  }
+]

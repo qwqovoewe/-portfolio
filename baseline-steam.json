@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-25",
+  "scope": "profile",
+  "top": [
+    {
+      "id": 1091500,
+      "name": "赛博朋克 2077",
+      "minutes": 2760
+    },
+    {
+      "id": 1245620,
+      "name": "艾尔登法环",
+      "minutes": 1440
+    },
+    {
+      "id": 5508040,
+      "name": "P.A.L.S: Lost at Sea Playtest",
+      "minutes": 456
+    }
+  ],
+  "latest": []
+}

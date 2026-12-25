@@ -1,0 +1,97 @@
+import entries from './moments.generated.json'
+const start=Date.UTC(2004,10,21),week=604800000
+const number=t=>Math.floor((t-start)/week)
+const iso=t=>new Date(t).toISOString().slice(0,10).replaceAll('-','.')
+const now=number(Date.now())
+export function mountMoments(){
+ const root=document.querySelector('#moments'), q=s=>root.querySelector(s)
+ root.innerHTML=`<div class="wallhead"><div><small>LIFE IN WEEKS　/　${entries.length} 个时刻</small><h2>MOMENTS <em>人生周历</em></h2></div></div>
+ <div class="mLayout"><div class="mCalendar">
+ <div class="mBar"><span>每格一周 · 每行 52 周</span><button id="mAll" aria-expanded="false">展开 90 年 ＋</button></div>
+ <div class="mScroll"><div class="mGrid"></div></div>
+ <div class="mKey"><span>已度过</span><span>有记录</span><span>有照片</span><span>本周</span></div>
+ <div class="mBar"><button id="mPrev" aria-label="上一个时刻">←</button><select aria-label="选择时刻"></select><button id="mNext" aria-label="下一个时刻">→</button></div>
+ </div><div class="mStory"><small></small><h3 aria-live="polite"></h3><p></p>
+ <div class="mAlbum"><button class="mCover" aria-label="放大照片"><img alt=""><b></b></button><div class="mRoll"></div></div></div></div>`
+ const grid=q('.mGrid'), select=q('select'), album=q('.mAlbum'), viewer=document.querySelector('dialog')
+ const current=entries.findIndex(x=>x.photos.length)
+ let selected=0,pic=0
+ const cells=new Map()
+ entries.forEach((e,i)=>{
+   e.w=number(Date.parse(e.date))
+   select.add(new Option(e.date+' · '+e.title,i))
+   cells.set(e.w,i)
+ })
+ const rows=Math.ceil(Math.max(now+1,...entries.map(e=>e.w+1))/52)
+ for(let w=0;w<90*52;w++){
+   const idx=cells.get(w),e=entries[idx],el=document.createElement(e?'button':'i')
+   el.className=w===now?'today':w<now?'past':''
+   el.title=iso(start+w*week)+' — '+iso(start+(w+1)*week-1)
+   if(e){
+     el.title+=' · '+e.title
+     el.setAttribute('aria-label',el.title)
+     el.classList.add(e.photos.length?'photo':'record')
+     el.onclick=()=>show(idx)
+   }
+   if(w>=rows*52)el.classList.add('later')
+   grid.append(el)
+ }
+ q('#mAll').onclick=ev=>{
+   const full=grid.classList.toggle('full')
+   ev.currentTarget.ariaExpanded=String(full)
+   ev.currentTarget.textContent=full?'收起 −':'展开 90 年 ＋'
+   if(!full)q('.mScroll').scrollTop=0
+ }
+ function change(n){
+   const e=entries[selected], images=e.photos
+   pic=(n+images.length)%images.length
+   const label=(pic+1)+' / '+images.length
+   for(const img of [q('.mCover img'),viewer.querySelector('img')].filter(Boolean)){
+     img.src=images[pic];img.alt=e.title+' '+label
+   }
+   q('.mCover b').textContent=label+'　↗'
+   q('.mRoll').querySelectorAll('button').forEach((b,i)=>b.ariaPressed=String(pic===i))
+   if(viewer.open)viewer.querySelector('span').textContent=label
+ }
+ function show(n){
+   selected=(n+entries.length)%entries.length
+   const e=entries[selected], cell=grid.children[e.w]
+   select.value=String(selected)
+   grid.querySelector('[aria-pressed=true]')?.removeAttribute('aria-pressed')
+   cell.ariaPressed='true'
+   const box=q('.mScroll'),y=cell.getBoundingClientRect().top-box.getBoundingClientRect().top
+   if(y<0||y>box.clientHeight-15)box.scrollTop+=y-box.clientHeight/2
+   q('.mStory small').textContent=iso(Date.parse(e.date))+'　/　WEEK '+(e.w+1)
+   q('.mStory h3').textContent=e.title
+   q('.mStory p').textContent=e.description
+   q('.mStory .tripRead')?.remove()
+   if(e.guide){
+     const link=document.createElement('a')
+     link.href=e.guide;link.className='tripRead';link.target='_blank';link.rel='noopener noreferrer'
+     link.textContent='北阿达西游记~~　↗'
+     q('.mStory').append(link)
+   }
+   album.hidden=!e.photos.length
+   q('.mRoll').replaceChildren()
+   e.photos.forEach((url,i)=>{
+     const b=document.createElement('button'),img=new Image()
+     img.alt='查看第 '+(i+1)+' 张照片';img.src=url;b.append(img)
+     b.onclick=()=>change(i);q('.mRoll').append(b)
+   })
+   if(e.photos.length)change(0)
+ }
+ select.onchange=()=>show(+select.value)
+ q('#mPrev').onclick=()=>show(selected-1)
+ q('#mNext').onclick=()=>show(selected+1)
+ q('.mCover').onclick=()=>{
+   viewer.className='mViewer'
+   viewer.setAttribute('aria-label',entries[selected].title)
+   viewer.innerHTML='<img alt=""><div><button aria-label="上一张">←</button><span></span><button aria-label="下一张">→</button><button>关闭 ×</button></div>'
+   const [prev,next,close]=viewer.querySelectorAll('button')
+   prev.onclick=()=>change(pic-1);next.onclick=()=>change(pic+1);close.onclick=()=>viewer.close()
+   viewer.onkeydown=e=>{if(e.key==='ArrowLeft')prev.click();if(e.key==='ArrowRight')next.click()}
+   viewer.onclick=e=>{if(e.target===viewer)viewer.close()}
+   viewer.showModal();change(pic)
+ }
+ show(Math.max(0,current))
+}

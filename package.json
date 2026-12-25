@@ -1,38 +1,22 @@
 {
-  "name": "portfolio",
-  "type": "module",
-  "version": "0.0.1",
-  "engines": {
-    "node": ">=24.10.0"
-  },
-  "scripts": {
-    "dev": "astro dev",
-    "prepare": "npm run hooks:install || true",
-    "hooks:install": "git config core.hooksPath .githooks",
-    "lint": "astro check && node scripts/lint-portfolio.mjs",
-    "build": "astro build",
-    "verify": "npm run lint && npm run build",
-    "preview": "astro preview",
-    "astro": "astro",
-    "life:add": "node scripts/life-cli.mjs add",
-    "life:list": "node scripts/life-cli.mjs list"
-  },
   "dependencies": {
-    "@astrojs/sitemap": "^3.7.2",
-    "@chenglou/pretext": "^0.0.3",
-    "@tailwindcss/vite": "^4.2.2",
-    "astro": "^6.1.2",
-    "atropos": "^2.0.2",
-    "heic2any": "^0.0.4",
-    "laphs": "^1.0.0",
-    "sharp": "^0.35.1",
-    "tailwindcss": "^4.2.2"
+    "@emotion/css": "^11.13.5",
+    "@fontsource/anton": "^5.3.1",
+    "@fontsource/permanent-marker": "^5.3.1",
+    "d3-geo": "^3.1.2",
+    "esbuild": "^0.28.2",
+    "lucide": "^1.96.0",
+    "marked": "^15.0.12",
+    "motion": "^15.0.3",
+    "playwright-core": "^1.66.1",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
   },
-  "overrides": {
-    "vite": "^7"
-  },
-  "devDependencies": {
-    "@astrojs/check": "^0.9.9",
-    "typescript": "^6.0.3"
+  "name": "work-life-portfolio",
+  "private": true,
+  "scripts": {
+    "build": "node life.mjs && node build.mjs",
+    "lint": "node --check ui.js && node --check routes.js && node --check atmosphere.js && node validate.mjs && node --test sync.test.mjs",
+    "verify": "npm run lint && npm run build && node routes-test.mjs && node qa.mjs"
   }
 }

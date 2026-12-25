@@ -1,0 +1,43 @@
+name: Refresh Life preview
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: life-preview
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node --test sync.test.mjs
+      - uses: actions/cache/restore@v4
+        with:
+          path: snapshot
+          key: life-data-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: life-data-v2-
+      - name: Sync public metadata and playtime
+        env:
+          NETEASE_PLAYLIST_IDS: ${{ vars.NETEASE_PLAYLIST_IDS }}
+          STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
+          STEAM_ID: ${{ secrets.STEAM_ID }}
+        run: node sync.mjs
+      - run: node life.mjs && node build.mjs
+      - uses: actions/cache/save@v4
+        with:
+          path: snapshot
+          key: life-data-v2-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: work-life-preview
+          path: index.html
+          retention-days: 7
+          if-no-files-found: error
