@@ -42,25 +42,40 @@ export function visits(night) {
   if (demo) {display(1286,3742);return}
   if(location.protocol!=='https:' || location.hostname!=='qwqovoewe.github.io' || !location.pathname.startsWith('/-portfolio/'))return
   // Vercount's public client protocol. Submit only the canonical site URL.
-  const controller=new AbortController()
-  const timer=setTimeout(()=>controller.abort(),8000)
   const name='vercount_uv_'+location.host.replace(/[^a-zA-Z0-9_-]/g,'_')
-  let isNewUv=true
-  try{isNewUv=!document.cookie.split('; ').includes(name+'=1')}catch{}
-  fetch('https://events.vercount.one/api/v2/log',{
-    method:'POST',headers:{'Content-Type':'application/json'},
-    credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal,
-    body:JSON.stringify({url:location.origin+'/-portfolio/',isNewUv})
-  }).then(async response=>{
-    if(!response.ok)return
-    const json=await response.json()
-    if(json.status==='error')return
-    const data=json.data??json
-    const uv=Number(data.site_uv),pv=Number(data.site_pv)
-    if(!Number.isSafeInteger(uv)||!Number.isSafeInteger(pv)||uv<1||pv<uv)return
-    if(isNewUv)try{document.cookie=name+'=1; Path=/-portfolio/; Max-Age=31536000; SameSite=Lax; Secure'}catch{}
-    display(uv,pv)
-  }).catch(()=>{}).finally(()=>clearTimeout(timer))
+  function marked(){
+    try{return document.cookie.split('; ').includes(name+'=1')}catch{return false}
+  }
+  async function report(){
+    // Recheck after the first tab finishes setting its cookie.
+    const isNewUv=!marked()
+    const controller=new AbortController()
+    const timer=setTimeout(()=>controller.abort(),8000)
+    try{
+      const response=await fetch('https://events.vercount.one/api/v2/log',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal,
+        body:JSON.stringify({url:location.origin+'/-portfolio/',isNewUv})
+      })
+      if(!response.ok)return
+      const json=await response.json()
+      if(json.status==='error')return
+      const data=json.data??json
+      const uv=Number(data.site_uv),pv=Number(data.site_pv)
+      if(!Number.isSafeInteger(uv)||!Number.isSafeInteger(pv)||uv<1||pv<uv)return
+      if(isNewUv)try{document.cookie=name+'=1; Path=/-portfolio/; Max-Age=31536000; SameSite=Lax; Secure'}catch{}
+      display(uv,pv)
+    }finally{clearTimeout(timer)}
+  }
+  async function count(){
+    if(document.prerendering)await new Promise(done=>document.addEventListener('prerenderingchange',done,{once:true}))
+    if(!marked()&&navigator.locks){
+      await navigator.locks.request('portfolio:first-visit',report)
+    }else{
+      await report()
+    }
+  }
+  count().catch(()=>{})
 }
 
 // Local activity only. The sequence is a UI shortcut, never an access credential.

@@ -67,5 +67,26 @@ try{
  await open()
  assert.equal(await panel.count(),0)
  assert.deepEqual(errors,[])
+ // Two initial tabs share an origin. Delay the first reply until both have loaded.
+ const fresh=await b.newContext({reducedMotion:'reduce'})
+ const flags=[]
+ let release
+ const gate=new Promise(resolve=>{release=resolve})
+ await fresh.route('**/*',async r=>{
+  const href=r.request().url()
+  if(href===url)return r.fulfill({contentType:'text/html',body:html})
+  if(!href.startsWith('https://events.vercount.one/'))return r.abort()
+  flags.push(r.request().postDataJSON().isNewUv)
+  await gate
+  await r.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{data:{site_uv:8,site_pv:13}}})
+ })
+ const tabs=await Promise.all([fresh.newPage(),fresh.newPage()])
+ await Promise.all(tabs.map(tab=>tab.goto(url,{waitUntil:'domcontentloaded'})))
+ await tabs[0].waitForTimeout(350)
+ release()
+ await Promise.all(tabs.map(tab=>tab.locator('footer .visits').waitFor({timeout:15000})))
+ assert.deepEqual(flags,[true,false])
+ await fresh.close()
+ console.log('Concurrent first visits OK')
  console.log('keyboard, mobile OK')
 }finally{await b.close()}
