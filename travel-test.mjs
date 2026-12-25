@@ -24,6 +24,9 @@ try{
  await f.locator('#travel').evaluate(x=>x.scrollIntoView())
  await p.waitForTimeout(250)
  await p.screenshot({path:'../shenzhen'+width+'.png'})
+ const palette=await f.locator('#map path.visited').evaluateAll(paths=>paths.map(x=>getComputedStyle(x).fill))
+ assert.equal(new Set(palette).size,data.length)
+ assert.equal(await f.locator('#map path.visited.here').count(),1)
  const summary=await f.locator('#cities').evaluate(c=>{
  const r=[]
  for(const b of c.querySelectorAll('.regionList button')){

@@ -7,14 +7,26 @@ try{
  const html=fs.readFileSync('index.html','utf8')
  const url='https://qwqovoewe.github.io/-portfolio/'
  const requests=[],errors=[]
+ const stats={cv:12,post:10,wiki:5,life:8}
  let valid=true
  await p.context().route('**/*',r=>{
   const u=r.request().url()
   if(u.startsWith("file:"))return r.continue()
   if(u===url)return r.fulfill({contentType:'text/html',body:html})
   if(u.startsWith('https://events.vercount.one/')){
-   requests.push(r.request().postDataJSON())
-   return r.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{status:'success',data:{site_uv:valid?420:-1,site_pv:1160}}})
+   const headers={'Access-Control-Allow-Origin':'*'}
+   if(r.request().method()==='OPTIONS')return r.fulfill({headers:{...headers,'Access-Control-Allow-Headers':'content-type','Access-Control-Allow-Methods':'GET,POST,OPTIONS'}})
+   const write=r.request().method()==='POST'
+   const body=write?r.request().postDataJSON():null
+   const path=write?body.url:new URL(u).searchParams.get('url')
+   if(write)requests.push(body)
+   const event=path.split('/').at(-1)
+   if(event){
+    if(!Object.hasOwn(stats,event))return r.abort()
+    if(write)stats[event]++
+    return r.fulfill({headers,json:{status:'success',data:{site_uv:421,site_pv:1333,page_pv:stats[event]}}})
+   }
+   return r.fulfill({headers,json:{status:'success',data:{site_uv:valid?420:-1,site_pv:1400,page_pv:1160}}})
   }
   return r.abort()
  })
@@ -39,20 +51,24 @@ try{
  await open()
  await life.locator('.localActivity').waitFor()
  await p.click('#work')
- assert.equal(requests.length,1)
+ assert.equal(requests.length,3)
+ assert.deepEqual(requests.slice(1),['wiki','life'].map(key=>({url:url+'metrics/'+key,isNewUv:false})))
  await open()
- assert.deepEqual(await panel.locator('dd').allTextContents(),['0','0','1','1'])
+ await panel.locator('small').filter({hasText:'跨设备累计'}).waitFor()
+ assert.deepEqual(await panel.locator('dd').allTextContents(),['12','10','6','9'])
  await p.keyboard.press('Escape')
  assert.equal(await panel.count(),0)
+ stats.cv++ // Another device
  valid=false
  await p.reload()
- assert.equal(requests[1].isNewUv,false)
+ assert.equal(requests[3].isNewUv,false)
  assert(await bar.isHidden())
  await open()
- assert.deepEqual(await panel.locator('dd').allTextContents(),['0','0','1','1'])
+ await panel.locator('small').filter({hasText:'跨设备累计'}).waitFor()
+ assert.deepEqual(await panel.locator('dd').allTextContents(),['13','10','6','9'])
  console.log('hosted response, dedup, failure, local persistence OK')
  await p.goto(new URL('index.html#contact',import.meta.url).href)
- assert.equal(requests.length,2)
+ assert.equal(requests.length,4)
  assert(await bar.locator('small').isVisible())
  await p.keyboard.press('ArrowDown')
  assert.equal(await panel.count(),0)
@@ -78,7 +94,7 @@ try{
   if(!href.startsWith('https://events.vercount.one/'))return r.abort()
   flags.push(r.request().postDataJSON().isNewUv)
   await gate
-  await r.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{data:{site_uv:8,site_pv:13}}})
+  await r.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{data:{site_uv:8,site_pv:25,page_pv:13}}})
  })
  const tabs=await Promise.all([fresh.newPage(),fresh.newPage()])
  await Promise.all(tabs.map(tab=>tab.goto(url,{waitUntil:'domcontentloaded'})))

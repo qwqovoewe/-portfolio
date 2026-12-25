@@ -138,3 +138,11 @@ footer .visits{flex-basis:100%;padding:18px 0;border-block:1px solid #32323f}
 #stops:before{content:'城市 / 地区';font-size:13px;color:#74eafa;align-self:center;margin-right:6px}
 .mStory p{white-space:pre-line;overflow-wrap:anywhere}
 .mStory h3{overflow-wrap:anywhere}
+
+#map .terrain [data-area]:not(.visited){opacity:.43}
+#map .terrain [data-area].visited{fill:color-mix(in srgb,var(--visited) 46%,#0c1a29);stroke:var(--visited)}
+#map .terrain [data-area].hovered{opacity:1;fill:#348398;stroke:#acffff}
+#map .terrain [data-area].here{opacity:1;fill:#acbc25;stroke:#efff57;stroke-width:2}
+#cities .regionList button:before{content:'';width:8px;height:8px;border-radius:50%;background:var(--visited)}
+#cities .regionList button.on:before{background:currentColor}
+#map .terrain .tripDot{background:white;box-shadow:0 0 0 1px #142838}

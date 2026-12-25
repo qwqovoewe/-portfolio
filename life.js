@@ -532,7 +532,13 @@ for(const f of china.features){
 const domestic=geoConicEqualArea().parallels([25,47]).rotate([-105,0]).center([0,35]).fitExtent([[35,16],[945,474]],china)
 const outline=geoPath(domestic).digits(1)
 const dots='<defs><pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.55" fill="#61d9e3"/></pattern></defs>'
-const cnShape=china.features.map(f=>`<path data-area="${f.properties.name}" d="${outline(f)}" fill="url(#dots)" stroke="#58abba" stroke-width="1.1"></path>`).join('')
+const regionColors={辽宁:'#ff729e',山东:'#ffb658',湖北:'#46e8c6',陕西:'#bb93ff',北京:'#ff825c',广东:'#5eacff',新疆:'#45dfea'}
+const cnShape=china.features.map(f=>{
+ const name=f.properties.name
+ const visited=regions.find(r=>name.startsWith(r.name))
+ const style=visited?`class="visited" style="--visited:${regionColors[visited.name]}"`:''
+ return `<path data-area="${name}" ${style} d="${outline(f)}" fill="url(#dots)" stroke="#58abba" stroke-width="1.1"></path>`
+}).join('')
 const worldShape=`<path d="${worldPath(geoGraticule10())}" stroke="#3c697b" stroke-width=".55" opacity=".65" fill="none"/><path d="${terrain}" fill="#143945"/><path d="${terrain}" fill="url(#dots)"/>`
 let chosen=0
 const selected=regions.map(()=>0)
@@ -601,7 +607,7 @@ function travelView(isWorld){
  if(!isWorld){
   map.querySelector('.terrain').insertAdjacentHTML('beforeend',regions.map((r,i)=>!r.places.length?'':r.places.map(place=>`<i class="tripDot" style="${locationStyle(place)}"></i>`).join('')+`<button data-region="${i}" aria-label="${r.name}"><span></span></button>`).join(''))
   const guides=regions.filter(r=>r.guide).map(r=>`<a class="tripLink" target="_blank" rel="noopener noreferrer" href="${r.guide}"><strong>${r.guideTitle}</strong>${r.guideDate?`<small>${r.guideDate}</small>`:''}<span>${r.guideLabel} ↗</span></a>`).join('')
-  cities.innerHTML=`<div class="regionList">${regions.map((r,i)=>`<button data-region="${i}">${r.name}${r.places.length?'<small>'+r.places.length+'</small>':''}</button>`).join('')}</div><div id="stops"></div><div class="scenic"></div><div class="tripGuides">${guides}</div>`
+  cities.innerHTML=`<div class="regionList">${regions.map((r,i)=>`<button data-region="${i}" style="--visited:${regionColors[r.name]}">${r.name}${r.places.length?'<small>'+r.places.length+'</small>':''}</button>`).join('')}</div><div id="stops"></div><div class="scenic"></div><div class="tripGuides">${guides}</div>`
  }
  cities.hidden=isWorld
  map.classList.toggle('globe',isWorld)

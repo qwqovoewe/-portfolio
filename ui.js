@@ -1,4 +1,4 @@
-import {visits,localActivity} from './visits.js'
+import {visits,activity} from './visits.js'
 import {routePages} from './routes.js'
 import './atmosphere.js'
 import './neko.ts'
@@ -283,4 +283,4 @@ all('.reading button').forEach(button=>{
 })
 
 visits(night)
-localActivity(night)
+activity(night)
