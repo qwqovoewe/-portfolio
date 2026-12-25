@@ -14,24 +14,29 @@ export function mountMoments(){
  </div><div class="mStory"><small></small><h3 aria-live="polite"></h3><p></p>
  <div class="mAlbum"><button class="mCover" aria-label="放大照片"><img alt=""><b></b></button><div class="mRoll"></div></div></div></div>`
  const grid=q('.mGrid'), select=q('select'), album=q('.mAlbum'), viewer=document.querySelector('dialog')
- const current=entries.findIndex(x=>x.photos.length)
+ const latest=entries.findLastIndex(x=>x.source==='wechat')
+ const current=latest>=0?latest:entries.findIndex(x=>x.photos.length)
  let selected=0,pic=0
  const cells=new Map()
  entries.forEach((e,i)=>{
    e.w=number(Date.parse(e.date))
    select.add(new Option(e.date+' · '+e.title,i))
-   cells.set(e.w,i)
+   if(!cells.has(e.w))cells.set(e.w,[])
+   cells.get(e.w).push(i)
  })
  const rows=Math.ceil(Math.max(now+1,...entries.map(e=>e.w+1))/52)
  for(let w=0;w<90*52;w++){
-   const idx=cells.get(w),e=entries[idx],el=document.createElement(e?'button':'i')
+   const group=cells.get(w)||[],e=entries[group.at(-1)],el=document.createElement(e?'button':'i')
    el.className=w===now?'today':w<now?'past':''
    el.title=iso(start+w*week)+' — '+iso(start+(w+1)*week-1)
    if(e){
-     el.title+=' · '+e.title
+     el.title+=' · '+group.map(i=>entries[i].title).join(' / ')
      el.setAttribute('aria-label',el.title)
-     el.classList.add(e.photos.length?'photo':'record')
-     el.onclick=()=>show(idx)
+     el.classList.add(group.some(i=>entries[i].photos.length)?'photo':'record')
+     el.onclick=()=>{
+       const pos=group.indexOf(selected)
+       show(pos<0?group.at(-1):group[(pos+1)%group.length])
+     }
    }
    if(w>=rows*52)el.classList.add('later')
    grid.append(el)
@@ -61,7 +66,9 @@ export function mountMoments(){
    cell.ariaPressed='true'
    const box=q('.mScroll'),y=cell.getBoundingClientRect().top-box.getBoundingClientRect().top
    if(y<0||y>box.clientHeight-15)box.scrollTop+=y-box.clientHeight/2
-   q('.mStory small').textContent=iso(Date.parse(e.date))+'　/　WEEK '+(e.w+1)
+   const group=cells.get(e.w)
+   const order=group.length>1?'　·　本周 '+(group.indexOf(n)+1)+' / '+group.length:''
+   q('.mStory small').textContent=iso(Date.parse(e.date))+'　/　WEEK '+(e.w+1)+order+(e.source==='wechat'?'　·　朋友圈':'')
    q('.mStory h3').textContent=e.title
    q('.mStory p').textContent=e.description
    q('.mStory .tripRead')?.remove()

@@ -136,3 +136,5 @@ footer .visits{flex-basis:100%;padding:18px 0;border-block:1px solid #32323f}
 #cities .scenic[hidden]{display:none}
 #cities .scenic button small{font:12px sans-serif;color:#99b1c0}
 #stops:before{content:'城市 / 地区';font-size:13px;color:#74eafa;align-self:center;margin-right:6px}
+.mStory p{white-space:pre-line;overflow-wrap:anywhere}
+.mStory h3{overflow-wrap:anywhere}
