@@ -1,3 +1,4 @@
+import {mountPinned} from "./pinned.js"
 import entries from './moments.generated.json'
 const start=Date.UTC(2004,10,21),week=604800000
 const number=t=>Math.floor((t-start)/week)
@@ -13,6 +14,7 @@ export function mountMoments(){
  <div class="mBar"><button id="mPrev" aria-label="上一个时刻">←</button><select aria-label="选择时刻"></select><button id="mNext" aria-label="下一个时刻">→</button></div>
  </div><div class="mStory"><small></small><h3 aria-live="polite"></h3><p></p>
  <div class="mAlbum"><button class="mCover" aria-label="放大照片"><img alt=""><b></b></button><div class="mRoll"></div></div></div></div>`
+ mountPinned(root)
  const grid=q('.mGrid'), select=q('select'), album=q('.mAlbum'), viewer=document.querySelector('dialog')
  const latest=entries.findLastIndex(x=>x.source==='wechat')
  const current=latest>=0?latest:entries.findIndex(x=>x.photos.length)
