@@ -91,9 +91,10 @@ export function mountMoments(){
    const label=(pic+1)+' / '+images.length
    for(const img of [q('.mCover img'),viewer.querySelector('img')].filter(Boolean)){
      img.src=images[pic];img.alt=e.title+' '+label
+     img.classList.toggle('previewOnly',!!e.videos&&!e.videos[pic])
    }
    const live=e.videos?.[pic]
-   q('.mCover b').textContent=(live?'◎ LIVE · 长按播放　':e.videos?'静态预览　':'')+label+'　↗'
+   q('.mCover b').textContent=(live?'◎ LIVE · 长按播放　':e.videos?'缩略图　':'')+label+'　↗'
    if(viewer.open){
      viewer.querySelector('.playLive').hidden=!live
      if(live)playLive()
@@ -133,7 +134,11 @@ export function mountMoments(){
      }
      b.onclick=()=>{change(i);playLive()};q('.mRoll').append(b)
    })
-   if(e.photos.length)change(0)
+   if(e.photos.length){
+     change(0)
+     if(e.videos?.[0] && !matchMedia('(prefers-reduced-motion: reduce)').matches &&
+        cover.getBoundingClientRect().top < innerHeight && cover.getBoundingClientRect().bottom>0)playLive()
+   }
  }
  select.onchange=()=>show(+select.value)
  q('#mPrev').onclick=()=>show(selected-1)

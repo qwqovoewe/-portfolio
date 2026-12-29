@@ -156,3 +156,4 @@ footer .visits{flex-basis:100%;padding:18px 0;border-block:1px solid #32323f}
 .mViewer .weekLive{inset:12px;width:calc(100% - 24px);height:72vh}
 .mViewer .playLive[hidden],.weekLive[hidden]{display:none}
 .mViewer .playLive{color:#efff37}
+.mCover img.previewOnly,.mViewer img.previewOnly{object-fit:scale-down}
