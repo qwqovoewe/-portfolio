@@ -106,10 +106,68 @@
     "photos": []
   },
   {
+    "date": "2026-07-15",
+    "dateLabel": "2026.07 · 日期待定",
+    "title": "今天和 Alex 出去玩了",
+    "description": "",
+    "source": "wechat",
+    "photos": [
+      "live/05-01.jpg",
+      "live/05-02.jpg",
+      "live/05-03.jpg",
+      "live/05-04.jpg",
+      "live/05-05.jpg",
+      "live/05-06.jpg",
+      "live/05-07.jpg",
+      "live/05-08.jpg",
+      "live/05-09.jpg"
+    ],
+    "videos": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  {
     "title": "转正答辩",
     "date": "2026-08-21",
     "description": "完成转正答辩。",
     "photos": []
+  },
+  {
+    "date": "2026-11-21",
+    "dateLabel": "2026.11.21 21:00",
+    "title": "22 years old!",
+    "description": "一转眼又过了一年，祝大家天天开心🌞🌞",
+    "source": "wechat",
+    "photos": [
+      "live/04-01.jpg",
+      "live/04-02.jpg",
+      "live/04-03.jpg",
+      "live/04-04.jpg",
+      "live/04-05.jpg",
+      "live/04-06.jpg",
+      "live/04-07.jpg",
+      "live/04-08.jpg",
+      "live/04-09.jpg"
+    ],
+    "videos": [
+      null,
+      "live/04-02.mp4",
+      "live/04-03.mp4",
+      "live/04-04.mp4",
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
   },
   {
     "title": "新疆的十五天",
@@ -117,6 +175,93 @@
     "description": "12 月 4 日从北京出发，18 日回到北京。十五天的新疆自由行，攻略记在飞书里。",
     "photos": [],
     "guide": "https://qwqovoewe.feishu.cn/wiki/Yq0zwGiBRiYYF6kt9URcGfwHnXg"
+  },
+  {
+    "date": "2026-12-12",
+    "dateLabel": "约 2026.12 中旬",
+    "title": "🧊❄️🏡🌊👫",
+    "description": "",
+    "source": "wechat",
+    "photos": [
+      "live/03-01.jpg",
+      "live/03-02.jpg",
+      "live/03-03.jpg",
+      "live/03-04.jpg",
+      "live/03-05.jpg",
+      "live/03-06.jpg",
+      "live/03-07.jpg",
+      "live/03-08.jpg",
+      "live/03-09.jpg"
+    ],
+    "videos": [
+      "live/03-01.mp4",
+      "live/03-02.mp4",
+      "live/03-03.mp4",
+      "live/03-04.mp4",
+      "live/03-05.mp4",
+      "live/03-06.mp4",
+      "live/03-07.mp4",
+      "live/03-08.mp4",
+      "live/03-09.mp4"
+    ]
+  },
+  {
+    "date": "2026-12-20",
+    "dateLabel": "约 2026.12 下旬",
+    "title": "吉克普林与将军山",
+    "description": "禾木与天山天池。",
+    "source": "wechat",
+    "photos": [
+      "live/02-01.jpg",
+      "live/02-02.jpg",
+      "live/02-03.jpg",
+      "live/02-04.jpg",
+      "live/02-05.jpg",
+      "live/02-06.jpg",
+      "live/02-07.jpg",
+      "live/02-08.jpg",
+      "live/02-09.jpg"
+    ],
+    "videos": [
+      "live/02-01.mp4",
+      "live/02-02.mp4",
+      "live/02-03.mp4",
+      "live/02-04.mp4",
+      "live/02-05.mp4",
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  {
+    "date": "2026-12-25",
+    "dateLabel": "约 2026.12 下旬",
+    "title": "白白新疆",
+    "description": "赛里木湖与喀赞其。",
+    "source": "wechat",
+    "photos": [
+      "live/01-01.jpg",
+      "live/01-02.jpg",
+      "live/01-03.jpg",
+      "live/01-04.jpg",
+      "live/01-05.jpg",
+      "live/01-06.jpg",
+      "live/01-07.jpg",
+      "live/01-08.jpg",
+      "live/01-09.jpg"
+    ],
+    "videos": [
+      "live/01-01.mp4",
+      "live/01-02.mp4",
+      "live/01-03.mp4",
+      "live/01-04.mp4",
+      "live/01-05.mp4",
+      "live/01-06.mp4",
+      "live/01-07.mp4",
+      "live/01-08.mp4",
+      "live/01-09.mp4"
+    ]
   },
   {
     "title": "大学毕业",

@@ -68,9 +68,10 @@ ${archive(info.posts)}<template id="page-knowledge"><small>飞书　/　打怪�
 fs.writeFileSync('index.html',html)
 
 publishFiles(html)
-const pins=JSON.parse(read('pinned.json'))
-for(const id of pins.flatMap(group=>group.files)){
-  if(!/^[a-z0-9-]+$/.test(id))throw Error('Invalid pinned clip name')
+for(const entry of JSON.parse(read('moments.json'))){
+ for(const path of [...entry.photos,...(entry.videos||[])].filter(x=>x?.startsWith('live/'))){
+  if(!/^live\/\d{2}-\d{2}\.(jpg|mp4)$/.test(path))throw Error('Invalid moment media')
   fs.mkdirSync('dist/live',{recursive:true})
-  for(const ext of ['jpg','mp4'])fs.copyFileSync('live/'+id+'.'+ext,'dist/live/'+id+'.'+ext)
+  fs.copyFileSync(path,'dist/'+path)
+ }
 }

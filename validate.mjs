@@ -13,6 +13,9 @@ for(const [,,url] of content.posts){
 for(const [,,,url] of content.notes)assert.equal(new URL(url).hostname,'qwqovoewe.feishu.cn')
 for(const m of json('moments.json')){
  assert.equal(new Date(m.date).toISOString().slice(0,10),m.date)
- for(const photo of m.photos)assert(fs.existsSync('photos/'+photo))
+ if(m.videos)assert.equal(m.videos.length,m.photos.length)
+ for(const file of [...m.photos,...(m.videos||[])].filter(Boolean)){
+  assert(fs.existsSync(file.startsWith('live/')?file:'photos/'+file))
+ }
 }
 assert(fs.existsSync('resume.pdf'))

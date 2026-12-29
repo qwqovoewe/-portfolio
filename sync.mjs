@@ -45,16 +45,45 @@ async function music(){
  write('music',{demo:!configured,lists})
  console.log(lists.length,'playlists,',mergeLists(lists).length,'albums')
 }
+// Community displays one rounded total, never per-game minutes.
+export function publicActivity(html,date){
+ const hours=Number(html.match(/([\d.]+)\s+hours? past 2 weeks/i)?.[1])
+ if(!Number.isFinite(hours)||hours<=0)return null
+ const games=[]
+ for(const piece of html.split('class="recent_game_content"').slice(1,4)){
+  const info=piece.split('class="game_name"')[0]
+  const id=Number(info.match(/\/app\/(\d+)/)?.[1])
+  const last=info.match(/last played on\s+(\d+ [a-z]{3})(?:,? (\d{4}))?/i)
+  const name=piece.match(/class="game_name">\s*<a[^>]*>([^<]+)<\/a>/)?.[1]
+  if(!id||!last||!name)continue
+  const now=Date.parse(date)
+  const year=Number(last[2]||date.slice(0,4))
+  let played=Date.parse(last[1]+' '+year+' GMT')
+  if(!last[2]&&played>now+86400000)played=Date.parse(last[1]+' '+(year-1)+' GMT')
+  if(Math.abs(now-played)<14*86400000&&played<=now+86400000)
+   games.push({id,name:clean(name.replaceAll('&amp;','&')),last:new Date(played).toISOString().slice(0,10)})
+ }
+ return {hours,games}
+}
 export function steamSnapshot(owned,recent,old,date){
- if(!owned?.games?.length||(!Array.isArray(recent?.games)&&recent?.total_count!==0))throw Error('unavailable')
+ if(!owned?.games?.length)throw Error('unavailable')
  const minute=n=>Number.isSafeInteger(n)&&n>0?n:0
- const two=new Map((recent.games||[]).map(g=>[g.appid,minute(g.playtime_2weeks)]))
- const all=owned.games.filter(g=>valid(g.appid)&&g.name&&minute(g.playtime_forever)).map(g=>({id:g.appid,name:clean(g.name),minutes:g.playtime_forever,week:two.get(g.appid)||0}))
+ const all=owned.games.filter(g=>valid(g.appid)&&g.name&&minute(g.playtime_forever)).map(g=>({id:Number(g.appid),name:clean(g.name),minutes:g.playtime_forever,week:minute(g.playtime_2weeks)}))
  if(!all.length)throw Error('empty')
+ const byId=new Map(all.map(g=>[g.id,g]))
+ const latestMap=new Map(all.filter(g=>g.week).map(g=>[g.id,g]))
+ for(const g of recent?.games||[]){
+  if(!valid(g.appid))continue
+  const id=Number(g.appid), row=byId.get(id)
+  const week=minute(g.playtime_2weeks)||row?.week
+  if(!week)continue
+  if(row)row.week=week
+  latestMap.set(id,{id,name:clean(g.name||row?.name||'Steam #'+id),week})
+ }
  const total=all.reduce((sum,g)=>sum+g.minutes,0)
  const history=[...(old?.history||[]).filter(v=>v.date!==date),{date,total}].slice(-366)
  const top=all.sort((a,b)=>b.minutes-a.minutes).slice(0,6)
- const latest=all.filter(g=>g.week).sort((a,b)=>b.week-a.week).slice(0,6)
+ const latest=[...latestMap.values()].sort((a,b)=>b.week-a.week).slice(0,6)
  return {date,total,top,latest,history}
 }
 async function steam(){
@@ -72,11 +101,20 @@ async function steam(){
  const url=new URL('https://api.steampowered.com/IPlayerService/'+method+'/v1/')
  url.search=new URLSearchParams({key,steamid:id,include_appinfo:'1',include_played_free_games:'1'})
  return (await get(url.href)).response}
- const [owned,recent]=await Promise.all(['GetOwnedGames','GetRecentlyPlayedGames'].map(api))
- write('steam',{tag,...steamSnapshot(owned,recent,old?.tag===tag?old:null,today)})
+ const [owned,recent]=await Promise.all([api('GetOwnedGames'),api('GetRecentlyPlayedGames').catch(()=>null)])
+ const data=steamSnapshot(owned,recent,old?.tag===tag?old:null,today)
+ if(!data.latest.length){
+  try{
+   const profile=await fetch('https://steamcommunity.com/profiles/'+id+'/?l=english',{signal:AbortSignal.timeout(12000)})
+   if(profile.ok)data.activity=publicActivity(await profile.text(),today)
+  }catch{}
+  if(!data.activity && !Array.isArray(recent?.games) && recent?.total_count!==0)throw Error('recent unavailable')
+ }
+ console.log('Steam games with recent minutes:',data.latest.length,'public summary:',Boolean(data.activity))
+ write('steam',{tag,...data})
  console.log('Steam summary ready')
 }
-if(pathToFileURL(process.argv[1]).href===import.meta.url){
+if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  for(const [key,run] of Object.entries({music,steam})){
   try{
    await run()

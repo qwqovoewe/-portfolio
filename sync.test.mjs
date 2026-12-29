@@ -21,3 +21,17 @@ test('Steam sort independent for both periods, same date updates do not double c
  assert.equal(s.latest.length,0)
  assert.throws(()=>steamSnapshot({},recent,s,'2026-08-02'))
 })
+test('Recent includes shared games and owned minutes independently',()=>{
+ const games=[{appid:1,name:'a',playtime_forever:20,playtime_2weeks:12}]
+ const s=steamSnapshot({games},{games:[{appid:'2',name:'b',playtime_2weeks:30}]},null,'2026-12-29')
+ assert.deepEqual(s.latest.map(g=>g.id),[2,1])
+ assert.equal(s.total,20)
+ assert.equal(steamSnapshot({games},null,null,'2026-12-29').latest[0].week,12)
+})
+test('Separate public total from recent titles across year boundaries',async()=>{
+ const {publicActivity}=await import('./sync.mjs')
+ const html='4.7 hours past 2 weeks<div class="recent_game_content"><a href="/app/1">last played on 27 Dec</a><div class="game_name"><a>Title</a></div>'
+ const a=publicActivity(html,'2027-01-02')
+ assert.equal(a.hours,4.7)
+ assert.deepEqual(a.games,[{id:1,name:'Title',last:'2026-12-27'}])
+})

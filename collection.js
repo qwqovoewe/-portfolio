@@ -34,7 +34,12 @@ function period(index){
 const key=index?'week':'minutes'
 const rows=steam?(index?steam.latest:steam.top):examples.filter(g=>g[key]).sort((a,b)=>b[key]-a[key])
 games.querySelectorAll('button').forEach((b,i)=>b.ariaPressed=String(i===index))
-el('.library').innerHTML=rows.map((g,i)=>`<div class="game"><div class="flex"><span>${g.id?`<a target="_blank" rel="noopener" href="https://store.steampowered.com/app/${g.id}/">${safe(g.name)} ↗</a>`:safe(g.name)}</span><small>${g[key]<60?g[key]+' 分钟':+(g[key]/60).toFixed(1)+' 小时'}</small></div><i style="--w:${100*g[key]/rows[0][key]}%"></i></div>`).join('')||'近两周没有可展示的游玩记录'
+if(index&&!rows.length&&steam?.activity){
+ const {hours,games}=steam.activity
+ el('.library').innerHTML='<strong>近两周共 '+hours+' 小时</strong>'+games.map(g=>`<div class="game"><div class="flex"><a target="_blank" rel="noopener" href="https://store.steampowered.com/app/${g.id}/">${safe(g.name)} ↗</a><small>最后游玩 ${g.last}</small></div></div>`).join('')
+ return
+}
+el('.library').innerHTML=rows.map((g,i)=>`<div class="game"><div class="flex"><span>${g.id?`<a target="_blank" rel="noopener" href="https://store.steampowered.com/app/${g.id}/">${safe(g.name)} ↗</a>`:safe(g.name)}</span><small>${g[key]<60?g[key]+' 分钟':+(g[key]/60).toFixed(1)+' 小时'}</small></div><i style="--w:${100*g[key]/rows[0][key]}%"></i></div>`).join('')||'Steam 暂未返回近两周时长'
 }
 games.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>period(i))
 period(0)

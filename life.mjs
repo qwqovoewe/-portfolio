@@ -4,10 +4,10 @@ const music=load(existsSync('snapshot/music.json')?'snapshot/music.json':'baseli
 const steam=existsSync('snapshot/steam.json')?load('snapshot/steam.json'):load('baseline-steam.json')
 const records=mergeLists(music.lists)
 const lists=music.lists.map(({id,name})=>({id,name}))
-writeFileSync('generated.json',JSON.stringify({music:{demo:music.demo,records,lists},steam:steam&&{scope:steam.scope,date:steam.date,top:steam.top,latest:steam.latest}}))
+writeFileSync('generated.json',JSON.stringify({music:{demo:music.demo,records,lists},steam:steam&&{scope:steam.scope,date:steam.date,top:steam.top,latest:steam.latest,activity:steam.activity}}))
 import { build } from "esbuild";
 import { readFileSync,writeFileSync,existsSync } from "node:fs";
-const moments=load('moments.json').map(m=>({...m,photos:m.photos.map(name=>'data:image/jpeg;base64,'+readFileSync('photos/'+name).toString('base64'))}))
+const moments=load('moments.json').map(m=>({...m,photos:m.photos.map(name=>name.startsWith('live/')?name:'data:image/jpeg;base64,'+readFileSync('photos/'+name).toString('base64'))}))
 writeFileSync('moments.generated.json',JSON.stringify(moments))
 const result = await build({
   entryPoints: ["life.js"],

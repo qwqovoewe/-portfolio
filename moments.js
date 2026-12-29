@@ -1,4 +1,3 @@
-import {mountPinned} from "./pinned.js"
 import entries from './moments.generated.json'
 const start=Date.UTC(2004,10,21),week=604800000
 const number=t=>Math.floor((t-start)/week)
@@ -14,7 +13,6 @@ export function mountMoments(){
  <div class="mBar"><button id="mPrev" aria-label="上一个时刻">←</button><select aria-label="选择时刻"></select><button id="mNext" aria-label="下一个时刻">→</button></div>
  </div><div class="mStory"><small></small><h3 aria-live="polite"></h3><p></p>
  <div class="mAlbum"><button class="mCover" aria-label="放大照片"><img alt=""><b></b></button><div class="mRoll"></div></div></div></div>`
- mountPinned(root)
  const grid=q('.mGrid'), select=q('select'), album=q('.mAlbum'), viewer=document.querySelector('dialog')
  const latest=entries.findLastIndex(x=>x.source==='wechat')
  const current=latest>=0?latest:entries.findIndex(x=>x.photos.length)
@@ -22,7 +20,7 @@ export function mountMoments(){
  const cells=new Map()
  entries.forEach((e,i)=>{
    e.w=number(Date.parse(e.date))
-   select.add(new Option(e.date+' · '+e.title,i))
+   select.add(new Option((e.dateLabel||e.date)+' · '+e.title,i))
    if(!cells.has(e.w))cells.set(e.w,[])
    cells.get(e.w).push(i)
  })
@@ -49,18 +47,62 @@ export function mountMoments(){
    ev.currentTarget.textContent=full?'收起 −':'展开 90 年 ＋'
    if(!full)q('.mScroll').scrollTop=0
  }
+ let active=null,hold,pressed=false
+ function stopLive(){
+   clearTimeout(hold)
+   if(!active)return
+   active.pause()
+   active.remove()
+   active=null
+ }
+ function playLive(){
+   const src=entries[selected].videos?.[pic]
+   if(!src)return
+   stopLive()
+   const v=document.createElement('video')
+   v.playsInline=true
+   v.muted=true
+   v.className='weekLive'
+   v.src=src
+   v.hidden=true
+   active=v
+   const target=viewer.open?viewer:q('.mCover')
+   const img=target.querySelector('img')
+   img.after(v)
+   v.onended=v.onerror=()=>{if(active===v)stopLive()}
+   v.onplaying=()=>{v.hidden=false}
+   v.play().catch(v.onerror)
+ }
+ window.addEventListener('message',ev=>{if(ev.data==='stop')stopLive()})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopLive()})
+ viewer.addEventListener('close',stopLive)
+ const cover=q('.mCover')
+ cover.onpointerdown=ev=>{
+   pressed=false
+   if(!ev.isPrimary||ev.button!==0||!entries[selected].videos?.[pic])return
+   cover.setPointerCapture(ev.pointerId)
+   hold=setTimeout(()=>{pressed=true;playLive()},280)
+ }
+ cover.onpointerup=cover.onpointercancel=()=>{clearTimeout(hold);if(pressed)stopLive()}
  function change(n){
+   stopLive()
    const e=entries[selected], images=e.photos
    pic=(n+images.length)%images.length
    const label=(pic+1)+' / '+images.length
    for(const img of [q('.mCover img'),viewer.querySelector('img')].filter(Boolean)){
      img.src=images[pic];img.alt=e.title+' '+label
    }
-   q('.mCover b').textContent=label+'　↗'
+   const live=e.videos?.[pic]
+   q('.mCover b').textContent=(live?'◎ LIVE · 长按播放　':e.videos?'静态预览　':'')+label+'　↗'
+   if(viewer.open){
+     viewer.querySelector('.playLive').hidden=!live
+     if(live)playLive()
+   }
    q('.mRoll').querySelectorAll('button').forEach((b,i)=>b.ariaPressed=String(pic===i))
    if(viewer.open)viewer.querySelector('span').textContent=label
  }
  function show(n){
+   stopLive()
    selected=(n+entries.length)%entries.length
    const e=entries[selected], cell=grid.children[e.w]
    select.value=String(selected)
@@ -70,7 +112,7 @@ export function mountMoments(){
    if(y<0||y>box.clientHeight-15)box.scrollTop+=y-box.clientHeight/2
    const group=cells.get(e.w)
    const order=group.length>1?'　·　本周 '+(group.indexOf(n)+1)+' / '+group.length:''
-   q('.mStory small').textContent=iso(Date.parse(e.date))+'　/　WEEK '+(e.w+1)+order+(e.source==='wechat'?'　·　朋友圈':'')
+   q('.mStory small').textContent= (e.dateLabel||iso(Date.parse(e.date)))+'　/　WEEK '+(e.w+1)+order+(e.source==='wechat'?'　·　朋友圈':'')
    q('.mStory h3').textContent=e.title
    q('.mStory p').textContent=e.description
    q('.mStory .tripRead')?.remove()
@@ -85,18 +127,24 @@ export function mountMoments(){
    e.photos.forEach((url,i)=>{
      const b=document.createElement('button'),img=new Image()
      img.alt='查看第 '+(i+1)+' 张照片';img.src=url;b.append(img)
-     b.onclick=()=>change(i);q('.mRoll').append(b)
+     if(e.videos?.[i]){
+       b.classList.add('hasLive')
+       img.alt+='，实况'
+     }
+     b.onclick=()=>{change(i);playLive()};q('.mRoll').append(b)
    })
    if(e.photos.length)change(0)
  }
  select.onchange=()=>show(+select.value)
  q('#mPrev').onclick=()=>show(selected-1)
  q('#mNext').onclick=()=>show(selected+1)
- q('.mCover').onclick=()=>{
+ cover.onclick=ev=>{
+   if(pressed&&ev.detail){pressed=false;return}
    viewer.className='mViewer'
    viewer.setAttribute('aria-label',entries[selected].title)
-   viewer.innerHTML='<img alt=""><div><button aria-label="上一张">←</button><span></span><button aria-label="下一张">→</button><button>关闭 ×</button></div>'
-   const [prev,next,close]=viewer.querySelectorAll('button')
+   viewer.innerHTML='<img alt=""><div><button aria-label="上一张">←</button><span></span><button aria-label="下一张">→</button><button class="playLive">重播</button><button>关闭 ×</button></div>'
+   const [prev,next,replay,close]=viewer.querySelectorAll('button')
+   replay.onclick=playLive
    prev.onclick=()=>change(pic-1);next.onclick=()=>change(pic+1);close.onclick=()=>viewer.close()
    viewer.onkeydown=e=>{if(e.key==='ArrowLeft')prev.click();if(e.key==='ArrowRight')next.click()}
    viewer.onclick=e=>{if(e.target===viewer)viewer.close()}

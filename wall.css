@@ -147,18 +147,12 @@ footer .visits{flex-basis:100%;padding:18px 0;border-block:1px solid #32323f}
 #cities .regionList button.on:before{background:currentColor}
 #map .terrain .tripDot{background:white;box-shadow:0 0 0 1px #142838}
 
-.livePins{margin:20px 0 32px}
-.livePins>div:first-child{display:flex;align-items:center;gap:16px;margin-bottom:12px}
-.livePins small{color:#aaa6b3}
-.pinRow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;overflow-x:auto}
-.pinRow button{position:relative;overflow:hidden;padding:0;aspect-ratio:4/5;border:1px solid #ffffff2b;border-radius:12px;background:#111;cursor:pointer;user-select:none;-webkit-touch-callout:none}
-.pinRow button:is(:hover,:focus-visible,[aria-pressed=true]){border-color:#efff37}
-.pinRow :is(img,video){position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
-.pinRow span{position:absolute;top:9px;left:9px;font:600 10px monospace;letter-spacing:1px;padding:4px 7px;border-radius:12px;color:white;background:#0009}
-.pinRow [aria-pressed=true] span{color:#efff37}
-@media(max-width:680px){.pinRow{grid-template-columns:repeat(5,40%);scroll-snap-type:x mandatory}.pinRow button{scroll-snap-align:start}}
-.pinTabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
-.pinTabs button{color:#ddd;background:#15131d;border:1px solid #ffffff30;padding:7px 13px;border-radius:18px;cursor:pointer;font-size:13px}
-.pinTabs button[aria-pressed=true]{color:#111;background:#efff37}
-.livePins .pinRow{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:calc((100% - 40px)/5);padding-bottom:10px;scrollbar-color:#9995 transparent;scrollbar-width:thin}
-@media(max-width:680px){.livePins .pinRow{grid-auto-columns:42%}}
+
+.mCover{user-select:none;-webkit-touch-callout:none}
+.mCover img,.weekLive{pointer-events:none}
+.mRoll button{position:relative}
+.mRoll .hasLive:after{content:'◎';position:absolute;bottom:2px;right:2px;color:#efff37;background:#080810b3;font:12px/15px system-ui;width:15px;border-radius:50%}
+.weekLive{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#08080d}
+.mViewer .weekLive{inset:12px;width:calc(100% - 24px);height:72vh}
+.mViewer .playLive[hidden],.weekLive[hidden]{display:none}
+.mViewer .playLive{color:#efff37}
