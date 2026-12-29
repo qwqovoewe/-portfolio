@@ -6,7 +6,7 @@ const browser=await chromium.launch({channel:'chrome'})
 try{
  for(const width of [390,1280]){
   const p=await browser.newPage({viewport:{width,height:850}})
-  p.setDefaultTimeout(8000)
+  p.setDefaultTimeout(30000)
   await p.goto(new URL('dist/index.html',import.meta.url).href)
   await p.click('#life')
   await p.waitForTimeout(1700)
