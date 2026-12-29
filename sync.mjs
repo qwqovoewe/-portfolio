@@ -71,20 +71,35 @@ export function steamSnapshot(owned,recent,old,date){
  const all=owned.games.filter(g=>valid(g.appid)&&g.name&&minute(g.playtime_forever)).map(g=>({id:Number(g.appid),name:clean(g.name),minutes:g.playtime_forever,week:minute(g.playtime_2weeks)}))
  if(!all.length)throw Error('empty')
  const byId=new Map(all.map(g=>[g.id,g]))
+ // Retain lifetime totals for titles that rotate out of the recent feed.
+ // Only the same account's snapshot is supplied here. Never carry recent minutes.
+ const extra=new Map()
+ for(const g of old?.extra||[]){
+  const id=Number(g.id)
+  if(valid(g.id)&&g.name&&minute(g.minutes)&&!byId.has(id))
+   extra.set(id,{id,name:clean(g.name),minutes:g.minutes,week:0})
+ }
  const latestMap=new Map(all.filter(g=>g.week).map(g=>[g.id,g]))
  for(const g of recent?.games||[]){
   if(!valid(g.appid))continue
   const id=Number(g.appid), row=byId.get(id)
-  const week=minute(g.playtime_2weeks)||row?.week
-  if(!week)continue
-  if(row)row.week=week
-  latestMap.set(id,{id,name:clean(g.name||row?.name||'Steam #'+id),week})
+  const name=clean(g.name||row?.name||extra.get(id)?.name||'Steam #'+id)
+  const week=minute(g.playtime_2weeks)||row?.week||0
+  const minutes=minute(g.playtime_forever)
+  if(row){
+   row.week=week
+   row.minutes=Math.max(row.minutes,minutes)
+  }else if(minutes){
+   extra.set(id,{id,name,minutes,week})
+  }
+  if(week)latestMap.set(id,{id,name,week})
  }
- const total=all.reduce((sum,g)=>sum+g.minutes,0)
+ const ranked=[...byId.values(),...extra.values()]
+ const total=ranked.reduce((sum,g)=>sum+g.minutes,0)
  const history=[...(old?.history||[]).filter(v=>v.date!==date),{date,total}].slice(-366)
- const top=all.sort((a,b)=>b.minutes-a.minutes).slice(0,6)
+ const top=ranked.sort((a,b)=>b.minutes-a.minutes||a.id-b.id).slice(0,6)
  const latest=[...latestMap.values()].sort((a,b)=>b.week-a.week).slice(0,6)
- return {date,total,top,latest,history}
+ return {date,total,top,latest,history,extra:[...extra.values()]}
 }
 async function steam(){
  const {STEAM_ID:id,STEAM_API_KEY:key}=env

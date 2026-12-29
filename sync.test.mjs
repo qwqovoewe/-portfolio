@@ -35,3 +35,15 @@ test('Separate public total from recent titles across year boundaries',async()=>
  assert.equal(a.hours,4.7)
  assert.deepEqual(a.games,[{id:1,name:'Title',last:'2026-12-27'}])
 })
+test('Lifetime rank merges recent-only games before top six and keeps them after two weeks',()=>{
+ const games=[800,90,30,20,10,5].map((n,i)=>({appid:i+1,name:'title '+i,playtime_forever:n*60}))
+ const recent={games:[{appid:1091500,name:'Cyberpunk 2077',playtime_forever:3000,playtime_2weeks:281}]}
+ const a=steamSnapshot({games},recent,null,'2026-12-29')
+ assert.deepEqual(a.top.map(g=>g.minutes),[48000,5400,3000,1800,1200,600])
+ const b=steamSnapshot({games},{total_count:0},a,'2027-01-18')
+ assert.equal(b.top[2].id,1091500)
+ assert.equal(b.latest.length,0)
+ const c=steamSnapshot({games:[...games,...recent.games]},recent,b,'2027-01-19')
+ assert.equal(c.total,a.total)
+ assert.equal(c.extra.length,0)
+})
